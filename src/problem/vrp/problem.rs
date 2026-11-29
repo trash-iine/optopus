@@ -524,8 +524,11 @@ impl Vrp {
     /// no coordinates. `matrix[i][j]` is the distance between nodes `i` and
     /// `j`, node `0` being the depot, and is expected to be symmetric, since
     /// the 2-opt gains price a segment reversal from the four exchanged edges
-    /// alone. Returns an error unless the matrix is square. The other
-    /// arguments are those of [`Vrp::new`].
+    /// alone. The other arguments are those of [`Vrp::new`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless the matrix is square.
     ///
     /// # Panics
     /// As [`Vrp::new`].
@@ -991,8 +994,11 @@ impl Vrp {
     /// random solution. This is the reference implementation the incremental
     /// neighborhood updates are tested against.
     ///
-    /// Fails if `routes` is not one route per vehicle slot visiting every
-    /// customer exactly once, the check [`Vrp::validate_routes`] runs.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if `routes` is not one route per
+    /// vehicle slot visiting every customer exactly once, the check
+    /// [`Vrp::validate_routes`] runs.
     pub fn solution_from_routes(&self, routes: Vec<Vec<usize>>) -> Result<VrpSolution, OptError> {
         self.validate_routes(&routes)?;
 
@@ -1078,6 +1084,11 @@ impl Vrp {
 
     /// Validates that `routes` has one entry per slot and visits every customer
     /// `1..=n` exactly once.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if `routes` does not have one entry
+    /// per slot, or if a customer is missing, out of range or visited twice.
     pub fn validate_routes(&self, routes: &[Vec<usize>]) -> Result<(), OptError> {
         if routes.len() != self.num_slots() {
             return Err(OptError::InvalidState(format!(
@@ -1135,6 +1146,11 @@ impl Vrp {
     /// index the customer within the instance. `name` may be omitted, in which
     /// case the file stem is used. Unknown keys are rejected, so a misspelled
     /// optional field is an error rather than a silently ignored setting.
+    ///
+    /// # Errors
+    ///
+    /// As [`Vrp::load_toml`] or [`Vrp::load_cvrplib`], whichever reads the
+    /// file.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, OptError> {
         let path = path.as_ref();
         if path
@@ -1149,6 +1165,14 @@ impl Vrp {
 
     /// Reads the TOML fleet format regardless of the file's name, the reader
     /// [`Vrp::load_file`] picks by extension.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::Io`] if the file cannot be read,
+    /// [`OptError::TomlDe`] if it is not TOML of this format (an unknown key
+    /// included), and [`OptError::Config`] if it defines no customers, a
+    /// customer id is outside `1..=n` or repeats, or the instance it describes
+    /// is not valid, such as a negative demand or no vehicle type.
     pub fn load_toml(path: &std::path::Path) -> Result<Self, OptError> {
         let text = std::fs::read_to_string(path)?;
         let raw: RawFile = toml::from_str(&text)?;
@@ -1206,6 +1230,13 @@ impl Vrp {
 
     /// Reads the CVRPLIB format regardless of the file's name, the reader
     /// [`Vrp::load_file`] picks by extension.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be read, if
+    /// `DIMENSION` or `CAPACITY` is missing or does not parse, if
+    /// `EDGE_WEIGHT_TYPE` is not `EUC_2D`, or if a section is unknown, ends
+    /// early, or names a node outside `1..=DIMENSION`.
     pub fn load_cvrplib(path: &std::path::Path) -> Result<Self, OptError> {
         use crate::building_blocks::instance::InstanceLines;
 

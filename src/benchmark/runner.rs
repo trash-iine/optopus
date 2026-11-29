@@ -368,6 +368,12 @@ impl Benchmark {
     /// penalty included where the problem's objective carries one.
     /// `solution` is written as a report's `solution` is, and `path` names
     /// one instance file, not a glob.
+    ///
+    /// # Errors
+    ///
+    /// Returns the instance loader's error when `path` does not load as
+    /// `problem`, and an [`OptError::Config`] when `solution` is not a solution
+    /// of that instance.
     pub fn evaluate_solution(
         problem: &ProblemKind,
         path: &str,
@@ -395,6 +401,19 @@ impl Benchmark {
     ///
     /// Instance paths support glob patterns (e.g. `"data/instances/max_cut/G[1-9]*"`).
     /// For each combination, the heuristic is run `config.num_runs` times.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::Config`] before any instance file is opened if the
+    /// config is invalid, a heuristic that cannot be built for its instance's
+    /// problem included, or if an instance pattern is not a valid glob, matches
+    /// no file, matches several while naming an `initial_solution`, or matches
+    /// a path that is not UTF-8.
+    ///
+    /// An instance file that fails to load, or an `initial_solution` that does
+    /// not decode, is not an error of this call. Each of its runs is recorded
+    /// in the report as failed with the reason, and the other instances still
+    /// run.
     pub fn run_from_config(
         config: BenchmarkConfig,
         config_file: &str,

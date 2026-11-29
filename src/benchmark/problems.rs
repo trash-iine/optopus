@@ -208,8 +208,12 @@ fn unknown_crossover<P: Registered>(kind: &str, names: &[&str]) -> OptError {
 pub trait BenchmarkProblem: ProblemTrait + Sized {
     /// The solution `indices` stands for, the inverse of
     /// [`BenchmarkSolution::encode_as_indices`], so a report's `solution` can
-    /// start a run or be scored again. Indices that do not make a solution of
-    /// this instance are an [`OptError::Config`] saying why.
+    /// start a run or be scored again.
+    ///
+    /// # Errors
+    ///
+    /// Indices that do not make a solution of this instance are an
+    /// [`OptError::Config`] saying why.
     fn decode_indices(&self, indices: &[usize]) -> Result<Self::Solution, OptError>;
 }
 

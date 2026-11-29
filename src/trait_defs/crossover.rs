@@ -12,6 +12,8 @@ use super::problem::ProblemTrait;
 pub trait Crossover<Problem: ProblemTrait> {
     /// Combines two parent solutions into a single offspring.
     ///
+    /// # Errors
+    ///
     /// Returns `Err` only when the operator genuinely cannot produce an
     /// offspring (e.g. an inner sub-heuristic failed). Stateless operators
     /// such as the per-problem uniform crossovers never fail and simply

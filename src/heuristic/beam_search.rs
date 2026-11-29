@@ -41,7 +41,10 @@ pub struct BeamSearch<P: ProblemTrait, N> {
 
 impl<P: ProblemTrait, N> BeamSearch<P, N> {
     /// Create a new [`BeamSearch`] with the given stopping condition and beam width.
-    /// `beam_width` must be greater than 0.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `beam_width` is 0.
     pub fn new(stop_condition: StopCondition, beam_width: usize) -> Self {
         if beam_width == 0 {
             panic!("beam_width must be greater than 0");

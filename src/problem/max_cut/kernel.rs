@@ -91,6 +91,10 @@ impl MaxCutKernel {
     /// Runs in `O(m log m)`: every vertex enters the work queue only when one
     /// of its incident edges changes, and each rule application removes a
     /// vertex.
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "the `expect`s read the neighbors a vertex of degree 1 or 2 has"
+    )]
     pub fn new(problem: &MaxCut) -> Self {
         let n = problem.graph.len();
         let mut adj: Vec<BTreeMap<usize, f32>> = vec![BTreeMap::new(); n];

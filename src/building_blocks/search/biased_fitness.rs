@@ -230,6 +230,10 @@ impl<T> BiasedFitnessPopulation<T> {
     ///
     /// The cached distance matrix is masked as members are removed, so a trim
     /// costs O(N² log N) per eviction and measures no distances at all.
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "a survivor exists while more than `target` members are alive"
+    )]
     pub fn trim_to(&mut self, target: usize) {
         if self.members.len() <= target {
             return;

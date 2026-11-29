@@ -366,6 +366,12 @@ impl Graph {
     /// - Weight is optional and defaults to 1.0 if absent
     /// - Vertices are 1-indexed in the file and automatically converted to 0-indexed internally
     ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`](crate::error::OptError::FileLoad) if the
+    /// file cannot be opened or read, if the header or an edge does not parse,
+    /// or if a vertex index is 0 or above `N`. The error names the line.
+    ///
     /// # Examples
     ///
     /// ```no_run

@@ -65,7 +65,14 @@ impl JobShopScheduling {
     /// machine duration machine duration ...   (n_machines pairs per job, one job per line)
     /// ...
     /// ```
-    /// Machine indices are 0-indexed. Empty lines and `#`-prefixed comment lines are ignored.
+    /// Machine indices are 0-indexed. Empty lines and `#`-prefixed comment lines are ignored,
+    /// and so are values after the last job.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be read, if a value is
+    /// missing or does not parse, or if a machine index is not below
+    /// `n_machines`.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, OptError> {
         use crate::building_blocks::instance::InstanceLines;
 
@@ -142,6 +149,11 @@ impl JobShopScheduling {
     ///
     /// Returns `(makespan, completion_times)` where `completion_times[i]` is
     /// the finish time of `operations[i]`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless `operations` names each job
+    /// exactly `n_machines` times.
     pub fn decode(&self, operations: &[usize]) -> Result<(u32, Vec<u32>), OptError> {
         self.validate_operations(operations)?;
         let mut completion_times = Vec::with_capacity(operations.len());
