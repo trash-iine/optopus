@@ -18,15 +18,29 @@ pub const NUM_FEATURES: usize = MOVE_FEATURES * (1 + STATE_FEATURES);
 pub(crate) const EPSILON: f64 = 1e-10;
 
 /// Per-step context computed once from the full neighborhood, reused for every move's features.
+///
+/// A move's worsening is positive when it makes the solution worse.
 pub struct StepContext {
+    /// The largest absolute worsening, held above `1e-10`. The normalized
+    /// statistics divide by it.
     pub max_abs_worsening: f64,
+    /// The smallest worsening, the best move's.
     pub min_worsening: f64,
+    /// The largest worsening, the worst move's.
     pub max_worsening: f64,
+    /// The share of moves that improve, in `[0, 1]`.
     pub fraction_improving: f64,
+    /// The mean worsening over `max_abs_worsening`.
     pub mean_worsening_normalized: f64,
+    /// The population standard deviation of the worsening over
+    /// `max_abs_worsening`.
     pub std_worsening_normalized: f64,
+    /// Iterations since the run started over the iteration budget, capped at 1.
     pub progress: f64,
+    /// Iterations since the best solution was found over the iteration
+    /// budget, capped at 1.
     pub stagnation: f64,
+    /// Net improvement of the episode's applied moves, in `[-1, 1]`.
     pub improvement_ratio: f64,
 }
 
@@ -44,6 +58,7 @@ pub struct StepStatsAccumulator {
 }
 
 impl StepStatsAccumulator {
+    /// An accumulator that has seen no value.
     pub fn new() -> Self {
         Self {
             count: 0,

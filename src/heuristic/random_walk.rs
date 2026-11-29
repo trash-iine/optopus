@@ -15,6 +15,8 @@ use crate::trait_defs::{MoveToNeighbor, ProblemTrait, Rankable};
 /// report as a failure. Stepping the counter is also what lets an outer
 /// budget terminate, which returning without it would not.
 pub struct RandomWalk<N> {
+    /// When a run stops. A walk never stops by itself, so leave at least one
+    /// limit set.
     pub stop_condition: StopCondition,
     _neighbor: std::marker::PhantomData<N>,
 }

@@ -89,6 +89,8 @@ pub struct Sat {
 }
 
 impl Sat {
+    /// An instance over `n_vars` variables with no clause yet. Add them with
+    /// [`Sat::add_clause`].
     pub fn new(n_vars: usize) -> Self {
         Self {
             n_vars,
@@ -100,10 +102,12 @@ impl Sat {
         }
     }
 
+    /// The number of variables.
     pub fn n_vars(&self) -> usize {
         self.n_vars
     }
 
+    /// The number of clauses.
     pub fn n_clauses(&self) -> usize {
         self.clauses.len()
     }

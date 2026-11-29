@@ -5,6 +5,7 @@ use super::feature::NUM_FEATURES;
 /// Weights are updated via the REINFORCE policy gradient rule.
 /// Zero-initialized weights correspond to a uniform random policy under softmax.
 pub struct LinearPolicy {
+    /// The weights `w`, one per feature.
     pub weights: [f64; NUM_FEATURES],
 }
 

@@ -43,6 +43,21 @@ use super::rankable::Rankable;
 /// [`LocalSearch`]: crate::heuristic::LocalSearch
 /// [`TabuSearch`]: crate::heuristic::TabuSearch
 pub trait ProblemTrait {
+    /// A candidate solution. [`Rankable`] is the order every heuristic
+    /// compares solutions by.
     type Solution: Clone + Rankable;
+
+    /// Draws a random solution from `rng`.
+    ///
+    /// It is where a search starts ([`SearchState::new`]) and where
+    /// [`Restart`], [`GeneticAlgorithm`], [`ParallelTempering`] and
+    /// [`PopulationAnnealing`] draw fresh solutions, always from the search
+    /// state's RNG, so drawing only from `rng` keeps a seeded run reproducible.
+    ///
+    /// [`SearchState::new`]: crate::search_state::SearchState::new
+    /// [`Restart`]: crate::heuristic::Restart
+    /// [`GeneticAlgorithm`]: crate::heuristic::GeneticAlgorithm
+    /// [`ParallelTempering`]: crate::heuristic::ParallelTempering
+    /// [`PopulationAnnealing`]: crate::heuristic::PopulationAnnealing
     fn new_solution(&self, rng: &mut impl rand::Rng) -> Self::Solution;
 }

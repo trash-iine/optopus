@@ -64,6 +64,8 @@ use crate::trait_defs::{BranchSpace, Relaxation};
 /// - Land, A. H. and Doig, A. G. "An automatic method of solving discrete
 ///   programming problems". *Econometrica* 28(3), 497-520, 1960.
 pub struct BranchAndBound<P, R> {
+    /// The overall budget. A run stopped by it before every node is taken has
+    /// not proven its best solution optimal.
     pub stop_condition: StopCondition,
     /// The heuristic searching each node.
     pub heuristic: Box<dyn Heuristic<P>>,

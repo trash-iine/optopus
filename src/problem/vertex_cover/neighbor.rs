@@ -146,7 +146,9 @@ impl MoveToNeighbor<VertexCover> for VertexCoverFlipNeighbor {
 #[derive(Debug, Clone, Copy, Rankable, Evaluate, EnabledTabu)]
 #[tabu(dense(i), dense(j))]
 pub struct VertexCoverSwapNeighbor {
+    /// The first vertex, the larger index.
     pub i: usize,
+    /// The second vertex.
     pub j: usize,
     /// Change in the number of uncovered edges.
     #[rankable(minimize)]

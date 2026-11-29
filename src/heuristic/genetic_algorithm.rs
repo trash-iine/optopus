@@ -24,7 +24,10 @@ pub enum ParentSelection {
     ///
     /// Promotes exploration by avoiding crossover between near-identical
     /// individuals. Requires `P::Solution: Distance`.
-    DistantTopK { top_k: usize },
+    DistantTopK {
+        /// How many of the most distant members parent B is drawn from.
+        top_k: usize,
+    },
     /// *Biased fitness*, ranking members by a blend of cost rank and
     /// diversity rank and running a binary tournament on that rank.
     ///
@@ -46,7 +49,12 @@ pub enum ParentSelection {
     /// published values are `4` and `5`. Neither is defaulted. Note that a
     /// population of `n_elite` or fewer ranks on cost alone, the diversity half
     /// being weighted by `1 - n_elite / N`.
-    BiasedFitness { n_elite: usize, n_closest: usize },
+    BiasedFitness {
+        /// How many members the cost rank alone keeps alive.
+        n_elite: usize,
+        /// How many nearest members the diversity rank averages.
+        n_closest: usize,
+    },
 }
 
 /// The population, in whichever form the selection strategy needs.
@@ -180,7 +188,9 @@ impl<S> std::ops::Index<usize> for Members<S> {
 /// # Ok::<(), optopus::error::OptError>(())
 /// ```
 pub struct GeneticAlgorithm<P: ProblemTrait, C> {
+    /// The overall budget, one iteration being one offspring.
     pub stop_condition: StopCondition,
+    /// Members kept in the population. At least 2.
     pub population_size: usize,
     /// Crossover operator stored as a value because `Crossover::crossover` takes `&mut self`.
     pub crossover: C,

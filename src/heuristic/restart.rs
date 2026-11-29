@@ -12,6 +12,7 @@ use crate::trait_defs::ProblemTrait;
 ///
 /// The outer `stop_condition` controls the total budget.
 pub struct Restart<Problem: ProblemTrait> {
+    /// The overall budget, checked between the runs of the inner heuristics.
     pub stop_condition: StopCondition,
     /// The inner heuristic to run between restarts.
     pub heuristic: Box<dyn Heuristic<Problem>>,
@@ -20,6 +21,8 @@ pub struct Restart<Problem: ProblemTrait> {
 }
 
 impl<Problem: ProblemTrait> Restart<Problem> {
+    /// Create a new [`Restart`] running `heuristic` within `stop_condition`,
+    /// reseeding whenever `restart_condition` is met.
     pub fn new(
         stop_condition: StopCondition,
         heuristic: Box<dyn Heuristic<Problem>>,

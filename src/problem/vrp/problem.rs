@@ -391,6 +391,8 @@ impl VrpSolution {
 /// programmatically constructed instances).
 #[derive(Debug, Clone)]
 pub struct Vrp {
+    /// The instance's name. A loaded file gives its `NAME` (CVRPLIB) or `name`
+    /// (TOML), and its stem when it has none.
     pub name: String,
     /// Distances between the nodes; index `0` is the depot, `1..=n` are the
     /// customers.
