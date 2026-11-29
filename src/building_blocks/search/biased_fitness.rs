@@ -139,20 +139,24 @@ impl<T> BiasedFitnessPopulation<T> {
         self.n_closest
     }
 
+    /// The number of members.
     pub fn len(&self) -> usize {
         self.members.len()
     }
 
+    /// Whether there are no members.
     pub fn is_empty(&self) -> bool {
         self.members.is_empty()
     }
 
+    /// Removes every member, with its fitness and cached distances.
     pub fn clear(&mut self) {
         self.members.clear();
         self.fitness.clear();
         self.distances.clear();
     }
 
+    /// The members, in the order the distance cache indexes them.
     pub fn members(&self) -> &[T] {
         &self.members
     }

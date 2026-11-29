@@ -33,7 +33,9 @@ use crate::trait_defs::{MoveToNeighbor, ProblemTrait, Rankable, rank_cmp};
 /// bs.run(&mut state).unwrap();
 /// ```
 pub struct BeamSearch<P: ProblemTrait, N> {
+    /// When a run of this heuristic stops.
     pub stop_condition: StopCondition,
+    /// Candidates kept per step. At least 1.
     pub beam_width: usize,
     beam: Vec<P::Solution>,
     _neighbor: std::marker::PhantomData<N>,

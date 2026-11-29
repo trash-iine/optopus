@@ -33,6 +33,7 @@ pub struct TabuSearch<N>
 where
     N: Clone + EnabledTabu,
 {
+    /// When a run of this heuristic stops.
     pub stop_condition: StopCondition,
     tabu_tenure: (u64, u64),
     _neighbor: PhantomData<N>,

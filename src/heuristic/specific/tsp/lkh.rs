@@ -114,6 +114,8 @@ pub struct LinKernighanHelsgaun {
 }
 
 impl LinKernighanHelsgaun {
+    /// Create a new [`LinKernighanHelsgaun`] with `num_neighbors` candidates
+    /// per city and moves of at most `max_depth` exchanges.
     pub fn new(stop_condition: StopCondition, num_neighbors: usize, max_depth: usize) -> Self {
         Self {
             stop_condition,

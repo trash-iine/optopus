@@ -205,10 +205,15 @@ impl Expr {
 /// Comparison operator for [`Constraint::Comparison`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConstraintRel {
+    /// `lhs < rhs`.
     Lt,
+    /// `lhs > rhs`.
     Gt,
+    /// `lhs <= rhs`.
     Le,
+    /// `lhs >= rhs`.
     Ge,
+    /// `lhs == rhs`.
     Eq,
 }
 
@@ -229,17 +234,25 @@ pub enum ConstraintRel {
 pub enum Constraint {
     /// `lhs rel rhs`, charging the violation times `penalty_weight`.
     Comparison {
+        /// The left-hand side.
         lhs: Expr,
+        /// How `lhs` has to compare with `rhs`.
         rel: ConstraintRel,
+        /// The right-hand side.
         rhs: Expr,
+        /// The penalty per unit of violation.
         penalty_weight: f64,
     },
     /// `lo <= expr <= hi`, charging the distance outside the range times
     /// `penalty_weight`.
     Clamp {
+        /// The expression kept in range.
         expr: Expr,
+        /// The lower end of the range.
         lo: f64,
+        /// The upper end of the range.
         hi: f64,
+        /// The penalty per unit outside the range.
         penalty_weight: f64,
     },
 }

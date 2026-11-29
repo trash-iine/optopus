@@ -86,7 +86,10 @@ macro_rules! problems {
         /// closure, and have no instance file format for the benchmark runner to load.
         #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
         pub enum ProblemKind {
-            $($kind,)+
+            $(
+                #[doc = concat!("An instance of [`", stringify!($ty), "`].")]
+                $kind,
+            )+
         }
 
         impl ProblemKind {
@@ -255,6 +258,9 @@ pub trait BenchmarkSolution: Clone + Evaluate {
     fn best_objective_f64(&self) -> f64 {
         self.evaluate().raw()
     }
+    /// The solution in the encoding a report's `solution` uses, the inverse of
+    /// [`BenchmarkProblem::decode_indices`]. The benchmarking guide's table
+    /// gives the encoding of each problem.
     fn encode_as_indices(&self) -> Vec<usize>;
     /// Whether the solution meets every constraint of its problem, read into
     /// the report. `None`, the default, for a problem with no constraint a
