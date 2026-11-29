@@ -371,8 +371,9 @@ impl Graph {
     /// ```no_run
     /// use optopus::building_blocks::instance::Graph;
     ///
-    /// let g = Graph::load_file("data/instances/max_cut/G1").unwrap();
+    /// let g = Graph::load_file("data/instances/max_cut/G1")?;
     /// println!("{g}");
+    /// # Ok::<(), optopus::error::OptError>(())
     /// ```
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, crate::error::OptError> {
         use crate::building_blocks::instance::InstanceLines;

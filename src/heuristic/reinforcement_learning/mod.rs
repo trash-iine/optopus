@@ -6,22 +6,32 @@
 //!
 //! # Example
 //!
-//! ```rust,ignore
+//! ```rust
 //! use optopus::prelude::*;
 //!
+//! // K4 with unit weights, whose maximum cut is 4.
+//! let mc = MaxCut::new(Graph::from_edges([
+//!     (0, 1, 1.0), (0, 2, 1.0), (0, 3, 1.0),
+//!     (1, 2, 1.0), (1, 3, 1.0), (2, 3, 1.0),
+//! ]));
+//! let mut state = SearchState::new_with_seed(&mc, 7);
+//!
 //! let rl = ReinforcementLearningSearch::<MaxCutFlipNeighbor>::new(
-//!     StopCondition::failed_updates(1000),
+//!     StopCondition::failed_updates(100),
 //!     0.01,   // learning_rate
 //!     1.0,    // softmax_temperature
 //!     RewardShaping::Normalized,
 //!     Some(64), // max_candidates: sample 64 moves per step instead of all
 //! );
 //! // Wrap in Restart for multi-episode learning
-//! let solver = Restart::new(
-//!     StopCondition::iterations(1_000_000),
+//! let mut solver = Restart::new(
+//!     StopCondition::iterations(10_000),
 //!     Box::new(rl),
-//!     StopCondition::failed_updates(10_000),
+//!     StopCondition::failed_updates(1_000),
 //! );
+//! solver.run(&mut state)?;
+//! assert_eq!(state.best_solution.objective, 4.0);
+//! # Ok::<(), optopus::error::OptError>(())
 //! ```
 
 pub mod bandit;
