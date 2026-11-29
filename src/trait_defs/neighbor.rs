@@ -4,11 +4,78 @@ use super::tabu::EnabledTabu;
 
 /// Is a single neighborhood move (one step of change).
 ///
-/// This trait is used by almost heuristic algorithms to define the structure of moves,
-/// how they affect the solution and iteration count.
+/// Almost every heuristic algorithm searches through this trait. It defines
+/// the structure of moves, how they affect the solution and the iteration count.
 ///
 /// [`MoveToNeighbor::iter`] enumerates all moves reachable from the current solution, and
 /// [`MoveToNeighbor::apply_to_solution`] applies a move to the solution in place.
+///
+/// # Examples
+///
+/// A single-bit flip over the `OneMax` problem of [`ProblemTrait`], complete
+/// enough for [`LocalSearch`] and [`TabuSearch`]. The move caches the change
+/// it makes to the objective, which is what lets the derived [`Rankable`]
+/// compare two moves, and its `#[tabu(..)]` key is the bit it flips.
+///
+/// ```rust
+/// use optopus::prelude::*;
+/// use optopus::rand::{self, Rng};
+///
+/// # struct OneMax { n: usize }
+/// # #[derive(Clone, Evaluate, Rankable)]
+/// # #[objective(maximize = ones())]
+/// # struct Bits { bits: Vec<bool> }
+/// # impl Bits {
+/// #     fn ones(&self) -> usize { self.bits.iter().filter(|&&b| b).count() }
+/// # }
+/// # impl ProblemTrait for OneMax {
+/// #     type Solution = Bits;
+/// #     fn new_solution(&self, rng: &mut impl rand::Rng) -> Bits {
+/// #         Bits { bits: (0..self.n).map(|_| rng.random_bool(0.5)).collect() }
+/// #     }
+/// # }
+/// #[derive(Clone, Evaluate, Rankable, EnabledTabu)]
+/// #[tabu(dense(index))]
+/// struct Flip {
+///     index: usize,
+///     /// The change in the number of ones, positive when the flip improves.
+///     #[objective(maximize)]
+///     gain: i32,
+/// }
+///
+/// impl MoveToNeighbor<OneMax> for Flip {
+///     fn apply_to_solution(&self, _: &OneMax, sol: &mut Bits) -> Result<(), OptError> {
+///         sol.bits[self.index] = !sol.bits[self.index];
+///         Ok(())
+///     }
+///
+///     fn iter(prob: &OneMax, sol: &Bits) -> impl Iterator<Item = Self> + Send {
+///         let gains: Vec<i32> = sol.bits.iter().map(|&b| if b { -1 } else { 1 }).collect();
+///         (0..prob.n).map(move |index| Flip { index, gain: gains[index] })
+///     }
+///
+///     fn tabu_policy(&self) -> Option<&dyn EnabledTabu> {
+///         Some(self)
+///     }
+///
+///     fn move_to_be_better_than(&self, _: &OneMax, src: &Bits, other: &Bits) -> bool {
+///         is_better_after_move(self, src, other)
+///     }
+/// }
+///
+/// let prob = OneMax { n: 6 };
+/// let mut state = SearchState::new_with_seed(&prob, 7);
+/// LocalSearch::<Flip>::new(StopCondition::iterations(100)).run(&mut state)?;
+/// assert_eq!(state.best_solution.ones(), 6);
+///
+/// let mut state = SearchState::new_with_seed(&prob, 7);
+/// TabuSearch::<Flip>::new(StopCondition::iterations(100), (2, 3)).run(&mut state)?;
+/// assert_eq!(state.best_solution.ones(), 6);
+/// # Ok::<(), OptError>(())
+/// ```
+///
+/// [`LocalSearch`]: crate::heuristic::LocalSearch
+/// [`TabuSearch`]: crate::heuristic::TabuSearch
 pub trait MoveToNeighbor<Problem>
 where
     Problem: ProblemTrait,
@@ -74,11 +141,8 @@ where
     /// [`apply`](crate::search_state::SearchState::apply) records the move it
     /// applies while the state is recording, and it is handed the move as a
     /// bare [`MoveToNeighbor`], so it cannot name [`EnabledTabu`]. This is how it
-    /// asks. A move implementing that trait returns itself.
-    ///
-    /// ```ignore
-    /// fn tabu_policy(&self) -> Option<&dyn EnabledTabu> { Some(self) }
-    /// ```
+    /// asks. A move implementing that trait returns itself, `Some(self)`, as
+    /// the `Flip` in the [trait example](MoveToNeighbor#examples) does.
     ///
     /// A move without one returns `None`, and applying it records nothing and
     /// succeeds normally, which is what lets it run

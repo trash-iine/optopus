@@ -152,16 +152,19 @@ impl<S> std::ops::Index<usize> for Members<S> {
 ///
 /// # Example
 ///
-/// ```rust,ignore
-/// use optopus::heuristic::{
-///     GeneticAlgorithm, LocalSearch, ParentSelection, StopCondition, SubProblemBasedCrossover,
-/// };
-/// use optopus::problem::{MaxCut, MaxCutFlipNeighbor};
-/// use optopus::search_state::SearchState;
+/// ```rust
+/// use optopus::prelude::*;
+///
+/// // K4 with unit weights. Any 2-2 split cuts 4 edges, the most possible.
+/// let mc = MaxCut::new(Graph::from_edges([
+///     (0, 1, 1.0), (0, 2, 1.0), (0, 3, 1.0),
+///     (1, 2, 1.0), (1, 3, 1.0), (2, 3, 1.0),
+/// ]));
+/// let mut state = SearchState::new_with_seed(&mc, 7);
 ///
 /// let mut ga = GeneticAlgorithm::new(
-///     StopCondition::iterations(10_000),
-///     50,
+///     StopCondition::iterations(200),
+///     10,
 ///     SubProblemBasedCrossover {
 ///         sub_heuristic: Box::new(LocalSearch::<MaxCutFlipNeighbor>::new(
 ///             StopCondition::failed_updates(1),
@@ -172,7 +175,9 @@ impl<S> std::ops::Index<usize> for Members<S> {
 ///     )),
 ///     ParentSelection::Tournament,
 /// );
-/// ga.run(&mut state).unwrap();
+/// ga.run(&mut state)?;
+/// assert_eq!(state.best_solution.objective, 4.0);
+/// # Ok::<(), optopus::error::OptError>(())
 /// ```
 pub struct GeneticAlgorithm<P: ProblemTrait, C> {
     pub stop_condition: StopCondition,
