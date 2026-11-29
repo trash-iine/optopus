@@ -221,9 +221,11 @@ where
     /// A solution with the given values, for starting a search somewhere other
     /// than a random assignment.
     ///
-    /// Fails if the number of values differs from the number of variables, if
-    /// a value lies outside its variable's range, or if the variables are a
-    /// permutation and a value repeats.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if the number of values differs from
+    /// the number of variables, if a value lies outside its variable's range,
+    /// or if the variables are a permutation and a value repeats.
     pub fn solution_from(&self, values: Vec<i64>) -> Result<IntSolution, OptError> {
         self.vars.check(&values)?;
         let objective = self.objective(&values);

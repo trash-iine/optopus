@@ -222,6 +222,12 @@ impl BenchmarkReport {
     /// `<out_dir>/<config_stem>_<timestamp>.toml` (stem and timestamp taken
     /// from the report itself), creating the directory if needed.
     /// Returns the path of the written file.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::TomlSer`] if the report does not serialize, and
+    /// [`OptError::FileLoad`] naming the path if the directory cannot be
+    /// created or the file cannot be written.
     pub fn write_to_dir(
         &self,
         out_dir: impl AsRef<std::path::Path>,

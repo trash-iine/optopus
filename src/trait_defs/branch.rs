@@ -70,15 +70,17 @@ pub trait Branchable: IntAssignment + Sized {
 
     /// The solution assigning `values`.
     ///
-    /// Fails unless there is one value per variable, each inside its
-    /// variable's range, and no value repeats when the variables are a
-    /// permutation.
-    ///
     /// A solution crosses between a node and the whole problem by its values,
     /// because what it caches to price moves may be laid out by the ranges.
     /// The default starts from a solution drawn with a fixed seed and assigns
     /// each value that differs, which is correct whatever the solution caches
     /// and costs an [`assign`](IntAssignment::assign) per variable.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless there is one value per
+    /// variable, each inside its variable's range, and no value repeats when
+    /// the variables are a permutation.
     fn solution_from_values(&self, values: Vec<i64>) -> Result<Self::Solution, OptError> {
         self.domains().check(&values)?;
         let mut sol = self.new_solution(&mut SmallRng::seed_from_u64(0));

@@ -86,6 +86,11 @@ where
     }
 
     /// Applies this move to `sol` in place.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the move cannot be applied to `sol`. None of the
+    /// built-in moves returns one.
     fn apply_to_solution(
         &self,
         prob: &Problem,

@@ -64,14 +64,16 @@ pub trait BinaryProblem: ProblemTrait + Sized {
 
     /// The solution assigning `values[i]` to each variable `i`.
     ///
-    /// Fails unless `values` covers every variable index and runs no further,
-    /// the check [`check_assignment`] makes. A problem whose solutions span
-    /// more than its variables, a graph with isolated vertices for one, may
-    /// accept values up to that length instead.
-    ///
     /// The default starts from a solution drawn with a fixed seed and flips
     /// each variable that differs, which keeps whatever the solution caches up
     /// to date. The built-in problems build the solution directly instead.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless `values` covers every variable
+    /// index and runs no further, the check [`check_assignment`] makes. A
+    /// problem whose solutions span more than its variables, a graph with
+    /// isolated vertices for one, may accept values up to that length instead.
     fn solution_from_assignment(&self, values: &[bool]) -> Result<Self::Solution, OptError> {
         check_assignment(self, values, variable_count(self))?;
         use rand::SeedableRng;
@@ -95,6 +97,11 @@ pub(crate) fn variable_count<P: BinaryProblem>(prob: &P) -> usize {
 
 /// Checks that `values` gives every variable of `prob` a value and holds no
 /// more than `longest` values.
+///
+/// # Errors
+///
+/// Returns [`OptError::InvalidState`] if `values` is shorter than the number of
+/// variables or longer than `longest`.
 pub fn check_assignment<P: BinaryProblem>(
     prob: &P,
     values: &[bool],

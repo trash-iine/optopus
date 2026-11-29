@@ -166,6 +166,10 @@ impl MaxCut {
     /// Wraps [`Graph::load_file`] and constructs the problem with
     /// [`MaxCut::new`].
     ///
+    /// # Errors
+    ///
+    /// As [`Graph::load_file`].
+    ///
     /// # Examples
     ///
     /// ```no_run

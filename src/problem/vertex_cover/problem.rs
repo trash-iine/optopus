@@ -55,6 +55,10 @@ impl VertexCover {
     /// [`VertexCover::new`]. Edge weights in the file are loaded into the
     /// graph but ignored by the vertex-cover objective (which counts
     /// uncovered edges, not their weights).
+    ///
+    /// # Errors
+    ///
+    /// As [`Graph::load_file`].
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, crate::error::OptError> {
         Graph::load_file(path).map(Self::new)
     }
@@ -128,9 +132,13 @@ impl VertexCover {
     /// Builds a [`VertexCoverSolution`] from a boolean assignment, for
     /// starting a search somewhere other than a random cover.
     ///
-    /// Fails unless `assignment` covers every vertex with an edge and is no
-    /// longer than the graph. A shorter one is padded with `false`, out of the
+    /// A shorter assignment than the graph is padded with `false`, out of the
     /// cover, for the vertices past it, which have no edge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless `assignment` covers every
+    /// vertex with an edge and is no longer than the graph.
     pub fn solution_from_assignment(
         &self,
         assignment: &[bool],

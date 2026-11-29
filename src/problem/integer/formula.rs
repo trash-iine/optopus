@@ -679,9 +679,11 @@ impl FormulaProblem {
 
     /// A solution with the given values.
     ///
-    /// Fails if the number of values differs from the number of variables, if
-    /// a value lies outside its variable's range, or if the variables are a
-    /// permutation and a value repeats.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if the number of values differs from
+    /// the number of variables, if a value lies outside its variable's range,
+    /// or if the variables are a permutation and a value repeats.
     pub fn solution_from(&self, values: Vec<i64>) -> Result<FormulaSolution, OptError> {
         self.vars.check(&values)?;
         let objective = self.objective(&values);
