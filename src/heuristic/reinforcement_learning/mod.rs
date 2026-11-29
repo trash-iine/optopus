@@ -89,7 +89,7 @@ pub struct ReinforcementLearningSearch<N> {
     pub reward_shaping: RewardShaping,
     /// When set, each step reservoir-samples this many moves from the lazy
     /// neighborhood iterator before evaluating them, so per-step evaluation
-    /// and feature cost is O(max_candidates) instead of O(neighborhood).
+    /// and feature cost is `O(max_candidates)` instead of O(neighborhood).
     /// Step statistics (and therefore the neighborhood-level features) are
     /// computed over the sample only.
     pub max_candidates: Option<usize>,

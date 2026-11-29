@@ -86,7 +86,7 @@ fn type_keys_read_methods_and_fields() {
     assert!(cheaper_feasible.is_better_than(&feasible));
 }
 
-/// A tuple struct with a const parameter, which the macro_rules form could not
+/// A tuple struct with a const parameter, which the `macro_rules` form could not
 /// name.
 #[derive(Rankable)]
 struct Pair<const K: usize>(#[rankable(maximize)] u32, #[rankable(minimize)] u32);

@@ -226,7 +226,7 @@ problem = "MaxCut"
     }
 }
 
-/// TabuSearch samples the tabu tenure from the RNG on every applied move, so
+/// `TabuSearch` samples the tabu tenure from the RNG on every applied move, so
 /// this locks in the seeded-tenure fix (previously the thread RNG was used and
 /// runs were not reproducible).
 #[test]
@@ -245,7 +245,7 @@ max_iteration = 300
     );
 }
 
-/// BeamSearch draws nothing from the RNG after the seeded start solution, so
+/// `BeamSearch` draws nothing from the RNG after the seeded start solution, so
 /// this pins that the start solution and the neighborhood order stay put.
 #[test]
 fn beam_search_is_bit_identical_across_reruns_with_seed() {
@@ -306,7 +306,7 @@ max_iteration = 300
     );
 }
 
-/// ReinforcementLearningSearch consumes the RNG for reservoir sampling (`max_candidates`) and
+/// `ReinforcementLearningSearch` consumes the RNG for reservoir sampling (`max_candidates`) and
 /// softmax move sampling; this locks in the sampled-before-evaluation path.
 #[test]
 fn rl_search_is_bit_identical_across_reruns_with_seed() {
@@ -326,7 +326,7 @@ max_iteration = 300
 }
 
 /// Meta-heuristic composition forks the RNG per sub-run; this covers the
-/// clone_for_new_run path together with the tabu tenure fix.
+/// `clone_for_new_run` path together with the tabu tenure fix.
 #[test]
 fn iterated_tabu_search_is_bit_identical_across_reruns_with_seed() {
     assert_reproducible(
