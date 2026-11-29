@@ -144,7 +144,7 @@ pub enum HeuristicConfig {
         /// Softmax temperature. Default: 1.0.
         #[serde(skip_serializing_if = "Option::is_none")]
         softmax_temperature: Option<f64>,
-        /// Reward shaping strategy: "Raw", "Normalized" (default), "BestImprovement".
+        /// Reward shaping strategy: `"Raw"`, `"Normalized"` (default), `"BestImprovement"`.
         #[serde(skip_serializing_if = "Option::is_none")]
         reward_shaping: Option<String>,
         /// Pre-trained policy weights (`NUM_FEATURES` = 21 elements).
@@ -352,7 +352,7 @@ pub enum HeuristicConfig {
         stop_condition: StopConditionConfig,
     },
     /// Basic VNS: `steps[0]` = local search, `steps[1..]` = shake
-    /// neighborhoods N_1..N_kmax in order of growing strength.
+    /// neighborhoods `N_1..N_kmax` in order of growing strength.
     VariableNeighborhoodSearch {
         /// The nested heuristics, in the slots this kind names.
         steps: Vec<HeuristicConfig>,
@@ -371,7 +371,7 @@ pub enum HeuristicConfig {
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
-    /// `steps[0]` = mutation, optional `steps[1]` = init_improvement (HEA pattern).
+    /// `steps[0]` = mutation, optional `steps[1]` = `init_improvement` (HEA pattern).
     GeneticAlgorithm {
         /// Must be >= 2.
         population_size: usize,
@@ -379,11 +379,11 @@ pub enum HeuristicConfig {
         steps: Vec<HeuristicConfig>,
         /// Crossover operator. Defaults: "Uniform" ("Order" for TSP, Vrp,
         /// FlowShop and Qap, "Ppx" for JobShop, "Group" for BinPacking).
-        /// MaxCut also accepts "SubProblem" (memetic recombination: solves the
+        /// MaxCut also accepts `"SubProblem"` (memetic recombination: solves the
         /// sub-MaxCut of disagreeing variables with an internal bounded BLS).
         #[serde(skip_serializing_if = "Option::is_none")]
         crossover_kind: Option<String>,
-        /// "Tournament" (default), "DistantTopK" or "BiasedFitness".
+        /// `"Tournament"` (default), `"DistantTopK"` or `"BiasedFitness"`.
         #[serde(skip_serializing_if = "Option::is_none")]
         parent_selection: Option<String>,
         /// `top_k` for `parent_selection = "DistantTopK"` (must be >= 1).

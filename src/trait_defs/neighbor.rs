@@ -101,7 +101,7 @@ where
     fn iter(prob: &Problem, sol: &Problem::Solution) -> impl Iterator<Item = Self> + Send;
 
     /// Picks a uniformly random move from the neighborhood, or `None` when the
-    /// neighborhood is empty. Used every step by SA / LAHC / RandomWalk.
+    /// neighborhood is empty. Used every step by SA / LAHC / `RandomWalk`.
     ///
     /// <div class="warning">
     /// The default implementation reservoir-samples the full

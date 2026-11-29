@@ -418,7 +418,7 @@ mod tsp_coord_tests {
         path
     }
 
-    /// 4-city rectangular EUC_2D fixture: (0,0), (1,0), (1,2), (0,2).
+    /// 4-city rectangular `EUC_2D` fixture: (0,0), (1,0), (1,2), (0,2).
     /// distance(0,1)=1, distance(1,2)=2; tour [0,1,2,3] length = 6.
     fn make_test_tsp_file() -> std::path::PathBuf {
         write_tmp(

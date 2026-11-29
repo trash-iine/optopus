@@ -1,7 +1,7 @@
-/// Number of move-level features: normalized_gain, is_improving, gain_rank_ratio.
+/// Number of move-level features: `normalized_gain`, `is_improving`, `gain_rank_ratio`.
 pub const MOVE_FEATURES: usize = 3;
 /// Number of state/neighborhood-level features: progress, stagnation,
-/// improvement_ratio, fraction_improving, mean_gain_normalized, std_gain_normalized.
+/// `improvement_ratio`, `fraction_improving`, `mean_gain_normalized`, `std_gain_normalized`.
 pub const STATE_FEATURES: usize = 6;
 /// Number of features per move used by the RL policy.
 ///
@@ -88,7 +88,7 @@ impl StepStatsAccumulator {
 
     /// Finalize the accumulated stats into a [`StepContext`].
     ///
-    /// - `iteration`, `start_iteration`, `best_iteration`: from SearchState.
+    /// - `iteration`, `start_iteration`, `best_iteration`: from `SearchState`.
     /// - `max_iteration_budget`: the configured max iterations (for normalization).
     /// - `improvement_ratio`: net episode improvement in `[-1, 1]`, as
     ///   maintained by the caller (e.g. `ReinforcementLearningSearch`'s applied-move ledger:

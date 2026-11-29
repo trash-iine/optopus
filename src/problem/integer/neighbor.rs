@@ -496,7 +496,7 @@ mod tests {
     use crate::trait_defs::{Evaluable, IntAssignment};
     use rand::SeedableRng;
 
-    /// Minimizes the sum of (x_i - t_i)^2, with ranges of different widths and
+    /// Minimizes the sum of `(x_i - t_i)^2`, with ranges of different widths and
     /// one fixed variable.
     const TARGETS: [i64; 5] = [4, -2, 7, 1, 13];
 
