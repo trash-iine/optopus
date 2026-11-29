@@ -137,7 +137,7 @@ impl MoveToNeighbor<VertexCover> for VertexCoverFlipNeighbor {
 /// A swap move that simultaneously flips an in-cover vertex `i` and an out-of-cover vertex `j`
 /// (or vice versa), so the cover size is unchanged but coverage may improve.
 ///
-/// Only pairs `(i, j)` with `cover[i] != cover[j]` and `i < j` are enumerated.
+/// Only pairs `(i, j)` with `cover[i] != cover[j]` and `j < i` are enumerated.
 /// Applying the move performs two flips in sequence (`apply_to_iteration`
 /// returns `iter + 2`), each doing O(degree) work.
 ///
