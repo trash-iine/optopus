@@ -48,8 +48,10 @@ Each `run_once` produces one candidate from the incumbent.
    string of that length is taken out around the customer.
 4. Stop when the drawn number of routes are ruined.
 
-Half of the strings are taken whole, the customer among them. The other half
-are split. A longer string around the customer is chosen, and a run of
+When the route has customers to spare, a string is split with probability
+`split_rate`, a half by default, and otherwise taken whole, the customer among
+them. A string as long as its
+route is always taken whole. A longer string around the customer is chosen, and a run of
 customers inside it stays on the route, which may hold the customer. The run
 starts at one customer and grows by one with probability
 `1 − split_stop_rate` until the route has no more customers to give, so with
@@ -73,8 +75,8 @@ The removed customers are put in an order drawn each iteration.
 Each customer is then priced at every place of every route and inserted at
 the cheapest, except that each place is skipped with probability
 `blink_rate`. When the cheapest place is skipped the customer lands on the
-second cheapest, and so on, which is the only source of variety in the
-recreate.
+second cheapest, and so on. The blinks are the only randomness in where a
+customer goes, beside the drawn order of insertion.
 
 A place is priced with the penalty the problem charges a violated capacity or
 route time at, so a route with room always wins over one without, and an idle
@@ -124,6 +126,7 @@ the type.
 |---|---|---|
 | `with_temperatures(initial, last)` | the temperatures the search starts and ends at | `100.0` / `1.0` |
 | `with_removal(average_removal, max_string_length)` | the average number of customers an iteration removes and the longest string taken from one route | `10.0` / `10` |
+| `with_split_rate(rate)` | the probability that a string is split | `0.5` |
 | `with_split_stop_rate(rate)` | the probability that the run a split string keeps stops growing | `0.01` |
 | `with_blink_rate(rate)` | the probability that the recreate skips a place | `0.01` |
 
@@ -140,6 +143,7 @@ initial_temperature = 100.0    # optional (default shown)
 final_temperature = 1.0        # optional (default shown)
 average_removal = 10.0         # optional (default shown)
 max_string_length = 10         # optional (default shown)
+split_rate = 0.5               # optional (default shown)
 split_stop_rate = 0.01         # optional (default shown)
 blink_rate = 0.01              # optional (default shown)
 [heuristics.stop_condition]

@@ -666,18 +666,20 @@ impl ConfigurableProblem for Vrp {
                 final_temperature,
                 average_removal,
                 max_string_length,
+                split_rate,
                 split_stop_rate,
                 blink_rate,
                 ..
             } => {
                 type Sisr = SlackInductionByStringRemovalForVrp;
                 let cooling_iterations = *cooling_iterations;
-                let initial = initial_temperature.unwrap_or(Sisr::INITIAL_TEMPERATURE);
-                let last = final_temperature.unwrap_or(Sisr::FINAL_TEMPERATURE);
-                let average_removal = average_removal.unwrap_or(Sisr::AVERAGE_REMOVAL);
-                let max_string_length = max_string_length.unwrap_or(Sisr::MAX_STRING_LENGTH);
-                let split_stop_rate = split_stop_rate.unwrap_or(Sisr::SPLIT_STOP_RATE);
-                let blink_rate = blink_rate.unwrap_or(Sisr::BLINK_RATE);
+                let initial = initial_temperature.unwrap_or(100.0);
+                let last = final_temperature.unwrap_or(1.0);
+                let average_removal = average_removal.unwrap_or(10.0);
+                let max_string_length = max_string_length.unwrap_or(10);
+                let split_rate = split_rate.unwrap_or(0.5);
+                let split_stop_rate = split_stop_rate.unwrap_or(0.01);
+                let blink_rate = blink_rate.unwrap_or(0.01);
                 // The builders assert the same, so a config fails here rather
                 // than panicking in a run.
                 if cooling_iterations == 0 {
@@ -701,6 +703,11 @@ impl ConfigurableProblem for Vrp {
                         "'max_string_length' must be at least 1".into(),
                     ));
                 }
+                if !(0.0..=1.0).contains(&split_rate) {
+                    return Err(OptError::Config(format!(
+                        "'split_rate' must be in [0, 1], got {split_rate}"
+                    )));
+                }
                 if !(0.0..=1.0).contains(&split_stop_rate) {
                     return Err(OptError::Config(format!(
                         "'split_stop_rate' must be in [0, 1], got {split_stop_rate}"
@@ -715,6 +722,7 @@ impl ConfigurableProblem for Vrp {
                     Sisr::new(cond, cooling_iterations)
                         .with_temperatures(initial, last)
                         .with_removal(average_removal, max_string_length)
+                        .with_split_rate(split_rate)
                         .with_split_stop_rate(split_stop_rate)
                         .with_blink_rate(blink_rate),
                 ))

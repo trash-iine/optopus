@@ -66,4 +66,5 @@ A metaheuristic optimization library for combinatorial problems, written in Rust
 - [Lin-Kernighan-Helsgaun (TSP)](heuristics/lkh.md)
 - [WalkSAT (MaxSAT)](heuristics/walksat.md)
 - [Hybrid Genetic Search (CVRP)](heuristics/hgs.md)
+- [Slack Induction by String Removals (CVRP)](heuristics/sisr.md)
 

@@ -243,6 +243,10 @@ pub enum HeuristicConfig {
         /// Longest string removed from one route. Default: 10.
         #[serde(skip_serializing_if = "Option::is_none")]
         max_string_length: Option<usize>,
+        /// Probability that a string is split around a run that stays.
+        /// Default: 0.5.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        split_rate: Option<f64>,
         /// Probability that the run a split string keeps stops growing.
         /// Default: 0.01.
         #[serde(skip_serializing_if = "Option::is_none")]

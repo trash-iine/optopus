@@ -5,13 +5,14 @@ use rand::Rng;
 use rand::rngs::SmallRng;
 use rand::seq::SliceRandom;
 
-use crate::building_blocks::search::best_two_insertions;
+use crate::building_blocks::search::{best_two_insertions, boltzmann_accept};
 use crate::error::OptError;
 use crate::heuristic::{Heuristic, StopCondition};
 use crate::problem::Vrp;
 use crate::problem::vrp::VrpPartial;
+use crate::problem::vrp::ops::build_neighbor_lists;
 use crate::search_state::SearchState;
-use crate::trait_defs::Ruinable;
+use crate::trait_defs::{Evaluable, Ruinable};
 
 /// Slack Induction by String Removals.
 ///
@@ -56,11 +57,15 @@ pub struct SlackInductionByStringRemoval {
     final_temperature: f64,
     average_removal: f64,
     max_string_length: usize,
+    split_rate: f64,
     split_stop_rate: f64,
     blink_rate: f64,
-    /// The temperature of the next iteration, unset until the first.
-    temperature: Option<f64>,
-    /// The customers by distance from the seed, sorted as far as the walk got.
+    /// Each customer's nearest customers, built by the first ruin of a run.
+    nearest: Vec<Vec<usize>>,
+    /// The temperature of the next iteration.
+    temperature: f64,
+    /// The customers by distance from the seed, sorted as far as the walk
+    /// got, for a walk that goes past the seed's nearest customers.
     by_distance: Vec<(f64, usize)>,
     /// Which routes this iteration has already ruined.
     ruined: Vec<bool>,
@@ -71,21 +76,27 @@ pub struct SlackInductionByStringRemoval {
 impl SlackInductionByStringRemoval {
     /// The temperature the search starts at, unless
     /// [`with_temperatures`](Self::with_temperatures) says otherwise.
-    pub const INITIAL_TEMPERATURE: f64 = 100.0;
+    pub const DEFAULT_INITIAL_TEMPERATURE: f64 = 100.0;
     /// The temperature the search ends at.
-    pub const FINAL_TEMPERATURE: f64 = 1.0;
+    pub const DEFAULT_FINAL_TEMPERATURE: f64 = 1.0;
     /// The average number of customers an iteration removes, unless
     /// [`with_removal`](Self::with_removal) says otherwise.
-    pub const AVERAGE_REMOVAL: f64 = 10.0;
+    pub const DEFAULT_AVERAGE_REMOVAL: f64 = 10.0;
     /// The longest string an iteration removes from one route.
-    pub const MAX_STRING_LENGTH: usize = 10;
+    pub const DEFAULT_MAX_STRING_LENGTH: usize = 10;
+    /// The probability that a string is split, unless
+    /// [`with_split_rate`](Self::with_split_rate) says otherwise.
+    pub const DEFAULT_SPLIT_RATE: f64 = 0.5;
     /// The probability that the run a split string keeps stops growing,
     /// unless [`with_split_stop_rate`](Self::with_split_stop_rate) says
     /// otherwise.
-    pub const SPLIT_STOP_RATE: f64 = 0.01;
+    pub const DEFAULT_SPLIT_STOP_RATE: f64 = 0.01;
     /// The probability that a place is skipped, unless
     /// [`with_blink_rate`](Self::with_blink_rate) says otherwise.
-    pub const BLINK_RATE: f64 = 0.01;
+    pub const DEFAULT_BLINK_RATE: f64 = 0.01;
+    /// The nearest customers kept per customer for the walk around a seed,
+    /// past which the walk sorts the rest.
+    const WALK_NEIGHBORS: usize = 100;
 
     /// A search whose temperature reaches its final value after
     /// `cooling_iterations` iterations.
@@ -101,13 +112,15 @@ impl SlackInductionByStringRemoval {
         Self {
             stop_condition,
             cooling_iterations,
-            initial_temperature: Self::INITIAL_TEMPERATURE,
-            final_temperature: Self::FINAL_TEMPERATURE,
-            average_removal: Self::AVERAGE_REMOVAL,
-            max_string_length: Self::MAX_STRING_LENGTH,
-            split_stop_rate: Self::SPLIT_STOP_RATE,
-            blink_rate: Self::BLINK_RATE,
-            temperature: None,
+            initial_temperature: Self::DEFAULT_INITIAL_TEMPERATURE,
+            final_temperature: Self::DEFAULT_FINAL_TEMPERATURE,
+            average_removal: Self::DEFAULT_AVERAGE_REMOVAL,
+            max_string_length: Self::DEFAULT_MAX_STRING_LENGTH,
+            split_rate: Self::DEFAULT_SPLIT_RATE,
+            split_stop_rate: Self::DEFAULT_SPLIT_STOP_RATE,
+            blink_rate: Self::DEFAULT_BLINK_RATE,
+            nearest: Vec::new(),
+            temperature: Self::DEFAULT_INITIAL_TEMPERATURE,
             by_distance: Vec::new(),
             ruined: Vec::new(),
             removed: Vec::new(),
@@ -127,6 +140,7 @@ impl SlackInductionByStringRemoval {
         );
         self.initial_temperature = initial;
         self.final_temperature = last;
+        self.temperature = initial;
         self
     }
 
@@ -148,6 +162,19 @@ impl SlackInductionByStringRemoval {
         );
         self.average_removal = average_removal;
         self.max_string_length = max_string_length;
+        self
+    }
+
+    /// Builder-style: the probability that a string is split around a run
+    /// that stays, when its route has customers to spare. Zero takes every
+    /// string whole.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `rate` is outside `[0, 1]`.
+    pub fn with_split_rate(mut self, rate: f64) -> Self {
+        assert!((0.0..=1.0).contains(&rate), "split_rate must be in [0, 1]");
+        self.split_rate = rate;
         self
     }
 
@@ -183,30 +210,30 @@ impl SlackInductionByStringRemoval {
     /// the customers taken in `self.removed`.
     fn ruin(&mut self, prob: &Vrp, partial: &mut VrpPartial, rng: &mut SmallRng) {
         self.removed.clear();
-        let routes = partial.routes();
-        let (served, in_use) = routes
-            .iter()
-            .filter(|r| !r.is_empty())
-            .fold((0usize, 0usize), |(s, t), r| (s + r.len(), t + 1));
-        if served == 0 {
+        let n = prob.get_n();
+        if n == 0 {
             return;
         }
-        let string_cap = (self.max_string_length as f64).min(served as f64 / in_use as f64);
+        // A partial made from a solution serves every customer.
+        let routes = partial.routes();
+        let in_use = routes.iter().filter(|r| !r.is_empty()).count();
+        let string_cap = (self.max_string_length as f64).min(n as f64 / in_use as f64);
         // No more strings than customers, which also keeps a huge removal
         // from overflowing the range.
-        let most_strings =
-            (4.0 * self.average_removal / (1.0 + string_cap) - 1.0).min(prob.get_n() as f64);
+        let most_strings = (4.0 * self.average_removal / (1.0 + string_cap) - 1.0).min(n as f64);
         let strings = if most_strings > 0.0 {
             rng.random_range(1.0..most_strings + 1.0) as usize
         } else {
             1
         };
 
-        let n = prob.get_n();
+        if self.nearest.is_empty() {
+            self.nearest = build_neighbor_lists(prob, Self::WALK_NEIGHBORS);
+        }
         let seed = rng.random_range(1..=n);
         self.ruined.clear();
         self.ruined.resize(routes.len(), false);
-        let split_stop_rate = self.split_stop_rate;
+        let (split_rate, split_stop_rate) = (self.split_rate, self.split_stop_rate);
         // Takes a string from the route `c` is on, unless that route is
         // already ruined, and says whether it did.
         let ruin_route_of =
@@ -219,7 +246,7 @@ impl SlackInductionByStringRemoval {
                 let route = &routes[r];
                 let longest = string_cap.min(route.len() as f64);
                 let len = (rng.random_range(1.0..longest + 1.0) as usize).min(route.len());
-                Self::take_string(removed, split_stop_rate, route, pos, len, rng);
+                Self::take_string(removed, split_rate, split_stop_rate, route, pos, len, rng);
                 true
             };
 
@@ -227,6 +254,17 @@ impl SlackInductionByStringRemoval {
         // sorted, and an iteration that wants one string sorts nothing.
         ruin_route_of(seed, &mut self.ruined, &mut self.removed, rng);
         let mut done = 1;
+        // The walk rarely goes past the seed's nearest customers.
+        for &c in &self.nearest[seed] {
+            if done == strings {
+                break;
+            }
+            if ruin_route_of(c, &mut self.ruined, &mut self.removed, rng) {
+                done += 1;
+            }
+        }
+        // Past them it sorts every customer, and the ones already walked
+        // are on ruined routes and take nothing.
         if done < strings {
             self.by_distance.clear();
             self.by_distance
@@ -263,6 +301,7 @@ impl SlackInductionByStringRemoval {
     /// position `pos`, whole or split around a run that stays.
     fn take_string(
         removed: &mut Vec<usize>,
+        split_rate: f64,
         split_stop_rate: f64,
         route: &[usize],
         pos: usize,
@@ -271,7 +310,7 @@ impl SlackInductionByStringRemoval {
     ) {
         let spare = route.len() - len;
         let mut kept = 0;
-        if spare > 0 && rng.random_bool(0.5) {
+        if spare > 0 && rng.random_bool(split_rate) {
             kept = 1;
             while kept < spare && rng.random::<f64>() >= split_stop_rate {
                 kept += 1;
@@ -313,13 +352,27 @@ impl SlackInductionByStringRemoval {
                 .removed
                 .sort_by(|&a, &b| prob.distance(0, a).total_cmp(&prob.distance(0, b))),
         }
+        // The places seen before the next skipped one, drawn from the
+        // geometric law of a skip with probability `blink_rate` per place.
+        let log_keep = (1.0 - self.blink_rate).ln();
+        let gap = |rng: &mut SmallRng| -> u64 {
+            if log_keep == 0.0 {
+                return u64::MAX;
+            }
+            // One minus a draw from [0, 1) is in (0, 1], so the logarithm is
+            // finite.
+            ((1.0 - rng.random::<f64>()).ln() / log_keep) as u64
+        };
+        let mut until_blink = gap(rng);
         for &c in &self.removed {
             let mut best = (f64::INFINITY, usize::MAX, 0);
             for bucket in 0..prob.num_buckets(partial) {
                 for place in 0..prob.num_places(partial, bucket) {
-                    if rng.random::<f64>() < self.blink_rate {
+                    if until_blink == 0 {
+                        until_blink = gap(rng);
                         continue;
                     }
+                    until_blink -= 1;
                     let cost = prob.insertion_cost(partial, bucket, place, c);
                     if cost < best.0 {
                         best = (cost, bucket, place);
@@ -337,7 +390,8 @@ impl SlackInductionByStringRemoval {
 
 impl Heuristic<Vrp> for SlackInductionByStringRemoval {
     fn clear(&mut self) {
-        self.temperature = None;
+        self.temperature = self.initial_temperature;
+        self.nearest.clear();
     }
 
     fn stop_condition(&self) -> &StopCondition {
@@ -348,16 +402,14 @@ impl Heuristic<Vrp> for SlackInductionByStringRemoval {
         let prob: &Vrp = state.instance;
         let mut partial = prob.to_partial(&state.solution);
         let current = prob.partial_energy(&partial);
-        let temperature = *self.temperature.get_or_insert(self.initial_temperature);
+        let temperature = self.temperature;
 
         self.ruin(prob, &mut partial, &mut state.rng);
         self.recreate(prob, &mut partial, &mut state.rng);
         let candidate = prob.partial_energy(&partial);
 
-        // One minus a draw from [0, 1) is in (0, 1], so the logarithm is
-        // finite.
-        let slack = -temperature * (1.0 - state.rng.random::<f64>()).ln();
-        if candidate < current + slack {
+        let worsening = Evaluable::Minimize(candidate - current);
+        if candidate <= current || boltzmann_accept(worsening, temperature, &mut state.rng) {
             state.solution = prob.finish(&partial);
             state.iteration += 1;
             state.n_accepted += 1;
@@ -370,7 +422,7 @@ impl Heuristic<Vrp> for SlackInductionByStringRemoval {
         // `cooling_iterations` steps.
         let cooling = (self.final_temperature / self.initial_temperature)
             .powf(1.0 / self.cooling_iterations as f64);
-        self.temperature = Some((temperature * cooling).max(self.final_temperature));
+        self.temperature = (temperature * cooling).max(self.final_temperature);
         Ok(())
     }
 }
@@ -436,14 +488,18 @@ mod tests {
             let mut partial = vrp.to_partial(&sol);
             search.ruin(&vrp, &mut partial, &mut rng);
             assert!(!search.removed.is_empty());
+            let in_use = sol.routes.iter().filter(|r| !r.is_empty()).count();
+            // A string is at most the average route, and there are at most
+            // 4 · 10 / (1 + cap) − 1 strings.
+            let cap = 10f64.min(40.0 / in_use as f64);
+            let most_strings = 4.0 * 10.0 / (1.0 + cap) - 1.0;
             let mut left = 0;
             let mut ruined = 0;
             for (before, after) in sol.routes.iter().zip(partial.routes()) {
                 left += after.len();
                 let taken = before.len() - after.len();
                 ruined += usize::from(taken > 0);
-                // Eight routes of five customers cap a string at five.
-                assert!(taken <= 5);
+                assert!(taken as f64 <= cap, "{taken} taken, cap {cap}");
                 // What stays keeps its order.
                 let kept: Vec<usize> = before
                     .iter()
@@ -452,8 +508,10 @@ mod tests {
                     .collect();
                 assert_eq!(&kept, after);
             }
-            // 4 · 10 / (1 + 5) − 1 is 5.67, so at most six strings.
-            assert!(ruined <= 6, "{ruined} routes were ruined");
+            assert!(
+                ruined as f64 <= most_strings.ceil(),
+                "{ruined} routes were ruined"
+            );
             assert_eq!(left + search.removed.len(), 40);
         }
     }
@@ -463,20 +521,21 @@ mod tests {
     fn a_split_string_keeps_a_run_inside_it() {
         let route: Vec<usize> = (1..=12).collect();
         let mut rng: SmallRng = rand::SeedableRng::seed_from_u64(8);
-        let mut search = sisr(1).with_split_stop_rate(1.0);
+        let mut removed = Vec::new();
         let mut split = 0;
         for _ in 0..200 {
-            search.removed.clear();
+            removed.clear();
             SlackInductionByStringRemoval::take_string(
-                &mut search.removed,
-                search.split_stop_rate,
+                &mut removed,
+                0.5,
+                1.0,
                 &route,
                 5,
                 4,
                 &mut rng,
             );
-            assert_eq!(search.removed.len(), 4);
-            let (lo, hi) = (search.removed[0], search.removed[3]);
+            assert_eq!(removed.len(), 4);
+            let (lo, hi) = (removed[0], removed[3]);
             assert!(lo <= 6 && 6 <= hi, "the string spans position 5");
             if hi - lo == 4 {
                 split += 1;
@@ -490,20 +549,24 @@ mod tests {
         );
     }
 
-    /// With no blinks the recreate is the greedy one, so a customer taken
-    /// from an optimal place goes back to a place that costs no more.
+    /// With no blinks the recreate is the greedy one, so a customer goes to
+    /// the cheapest place there is.
     #[test]
     fn without_blinks_every_customer_goes_to_its_cheapest_place() {
         let vrp = rings(24, 12, 6);
         let mut rng: SmallRng = rand::SeedableRng::seed_from_u64(2);
         let sol = crate::search_state::ProblemTrait::new_solution(&vrp, &mut rng);
         let mut search = sisr(1).with_blink_rate(0.0);
-        let mut partial = vrp.to_partial(&sol);
-        let before = vrp.partial_energy(&partial);
-        search.removed = vec![7];
-        vrp.remove_all(&mut partial, &[7]);
-        search.recreate(&vrp, &mut partial, &mut rng);
-        assert!(vrp.partial_energy(&partial) <= before + 1e-9);
+        for c in 1..=24 {
+            let mut partial = vrp.to_partial(&sol);
+            vrp.remove_all(&mut partial, &[c]);
+            let removed = vrp.partial_energy(&partial);
+            let (cheapest, _, _) = best_two_insertions(&vrp, &partial, c).0;
+            search.removed = vec![c];
+            search.recreate(&vrp, &mut partial, &mut rng);
+            let added = vrp.partial_energy(&partial) - removed;
+            assert!((added - cheapest).abs() < 1e-9, "customer {c}");
+        }
     }
 
     #[test]
@@ -513,9 +576,9 @@ mod tests {
     }
 
     /// A removal whose four times overflows still draws a count of strings,
-    /// at most one per customer.
+    /// at most one per customer, and takes at most one string per route.
     #[test]
-    fn a_huge_removal_ruins_every_route() {
+    fn a_huge_removal_does_not_overflow() {
         let vrp = rings(40, 20, 8);
         let mut rng: SmallRng = rand::SeedableRng::seed_from_u64(5);
         let sol = crate::search_state::ProblemTrait::new_solution(&vrp, &mut rng);
@@ -523,6 +586,21 @@ mod tests {
         let mut search = sisr(1).with_removal(f64::MAX, 10);
         search.ruin(&vrp, &mut partial, &mut rng);
         assert!(!search.removed.is_empty());
+        let ruined = sol
+            .routes
+            .iter()
+            .zip(partial.routes())
+            .filter(|(before, after)| after.len() < before.len())
+            .count();
+        assert_eq!(
+            search.removed.len(),
+            sol.routes
+                .iter()
+                .zip(partial.routes())
+                .map(|(b, a)| b.len() - a.len())
+                .sum::<usize>()
+        );
+        assert!(ruined >= 1);
     }
 
     #[test]

@@ -927,6 +927,7 @@ mod factory_tests {
             ("average_removal = inf", "average_removal"),
             ("initial_temperature = inf", "initial_temperature"),
             ("max_string_length = 0", "max_string_length"),
+            ("split_rate = -0.1", "split_rate"),
             ("split_stop_rate = 1.5", "split_stop_rate"),
             ("blink_rate = 1.0", "blink_rate"),
         ] {
