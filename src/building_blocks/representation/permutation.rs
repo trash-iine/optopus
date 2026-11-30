@@ -64,6 +64,11 @@ pub fn order_crossover(parent1: &[usize], parent2: &[usize], rng: &mut SmallRng)
 /// The check a sequencing problem runs on a solution handed to it from
 /// outside, a job order or an assignment. `what` names the values in the
 /// message, "job" or "location".
+///
+/// # Errors
+///
+/// Returns [`OptError::InvalidState`] if `values` does not hold `n` values,
+/// holds one outside `0..n`, or holds one twice.
 pub fn check_permutation(values: &[usize], n: usize, what: &str) -> Result<(), OptError> {
     if values.len() != n {
         return Err(OptError::InvalidState(format!(

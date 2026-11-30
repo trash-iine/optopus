@@ -305,7 +305,7 @@ pub(crate) fn price<const N: usize>(
 /// whatever the edited slots now take, O(1). If an edited slot holds it (ties
 /// included, judged with [`MAKESPAN_TIE_EPS`]), the maximum may have been
 /// the only thing keeping the value up, and every slot is rescanned:
-/// O(num_slots), the fleet size, not the customer count. Empty slots have
+/// `O(num_slots)`, the fleet size, not the customer count. Empty slots have
 /// route time `0.0`, so flooring at `0.0` yields "the largest route time
 /// over the non-empty slots".
 fn makespan_after<const N: usize>(

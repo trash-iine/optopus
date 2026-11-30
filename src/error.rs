@@ -30,8 +30,12 @@ pub enum OptError {
     /// `line == 0` means the error is not specific to a line (e.g., file-level validation).
     #[error("{}", display_file_load(.path, .line, .detail))]
     FileLoad {
+        /// The file, as the caller named it.
         path: String,
+        /// The 1-based line the error is on, or 0 when it is about the file
+        /// as a whole.
         line: usize,
+        /// What was wrong, naming the value that was expected.
         detail: String,
     },
 

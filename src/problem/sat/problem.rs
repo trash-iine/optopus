@@ -89,6 +89,8 @@ pub struct Sat {
 }
 
 impl Sat {
+    /// An instance over `n_vars` variables with no clause yet. Add them with
+    /// [`Sat::add_clause`].
     pub fn new(n_vars: usize) -> Self {
         Self {
             n_vars,
@@ -100,10 +102,12 @@ impl Sat {
         }
     }
 
+    /// The number of variables.
     pub fn n_vars(&self) -> usize {
         self.n_vars
     }
 
+    /// The number of clauses.
     pub fn n_clauses(&self) -> usize {
         self.clauses.len()
     }
@@ -296,6 +300,15 @@ impl Sat {
     }
 
     /// Loads a MaxSAT instance from a DIMACS CNF file.
+    ///
+    /// Lines starting with `c` or `%` are skipped, and so is an empty clause.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be read, if it has no
+    /// `p cnf <n_vars> <n_clauses>` header or a clause comes before it, if a
+    /// number does not parse, if a literal exceeds `n_vars`, or if the number
+    /// of clauses differs from the header's.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, crate::error::OptError> {
         use crate::building_blocks::instance::InstanceLines;
 

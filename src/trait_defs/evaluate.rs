@@ -187,5 +187,6 @@ impl Evaluable<f64> {
 /// }
 /// ```
 pub trait Evaluate<T = f64> {
+    /// The objective value, with the direction it is optimized in.
     fn evaluate(&self) -> Evaluable<T>;
 }

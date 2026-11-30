@@ -1,11 +1,11 @@
 //! Example of defining your own optimization problem.
 //!
-//! Implements ProblemTrait / MoveToNeighbor / Evaluate and solves the
-//! problem with the built-in LocalSearch, then adds EnabledTabu so that
-//! TabuSearch runs on it too.
+//! Implements `ProblemTrait` / `MoveToNeighbor` / `Evaluate` and solves the
+//! problem with the built-in `LocalSearch`, then adds `EnabledTabu` so that
+//! `TabuSearch` runs on it too.
 //!
 //! The problem here is deliberately simple: maximize the number of `true`
-//! bits in a binary vector (OneMax).
+//! bits in a binary vector (`OneMax`).
 //!
 //! Run with:
 //! ```
@@ -18,7 +18,7 @@ use optopus::prelude::*;
 use optopus::rand;
 
 // ─── Problem definition ─────────────────────────────────────
-/// Maximize the number of bits set to 1 among `n` binary variables (OneMax).
+/// Maximize the number of bits set to 1 among `n` binary variables (`OneMax`).
 struct OneMaxProblem {
     n: usize,
 }

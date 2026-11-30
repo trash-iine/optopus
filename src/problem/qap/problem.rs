@@ -92,6 +92,11 @@ impl Qap {
     /// Loads a QAPLIB instance, `n` followed by the `n × n` matrices `a` and
     /// `b`, all whitespace separated. Line breaks inside a matrix row are
     /// allowed, as QAPLIB uses them for wide instances.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be read, if a value is
+    /// missing or does not parse, or if values are left over after `b`.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, OptError> {
         use crate::building_blocks::instance::InstanceLines;
 
@@ -222,7 +227,10 @@ impl Qap {
     /// Wraps an assignment as a solution, computing its cost, for starting a
     /// search somewhere other than a random assignment.
     ///
-    /// Fails if `assignment` is not a permutation of `0..n`.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if `assignment` is not a permutation
+    /// of `0..n`.
     pub fn solution_from_assignment(
         &self,
         assignment: Vec<usize>,
