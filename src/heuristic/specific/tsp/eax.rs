@@ -99,8 +99,8 @@ impl EdgeCounts {
         held
     }
 
-    fn add_member(&mut self, member: &Member) {
-        for (v, nbs) in member.adj.iter().enumerate() {
+    fn add_tour(&mut self, adj: &[[u32; 2]]) {
+        for (v, nbs) in adj.iter().enumerate() {
             for &w in nbs {
                 if (v as u32) < w {
                     self.change(v as u32, w, true);
@@ -196,28 +196,28 @@ impl Mating {
             self.order.push(c);
             self.inv[c as usize] = k as u32;
         }
-        self.near = prob.nearest_neighbors(Self::FAR.min(n - 1));
+        // A store that keeps only the nearest neighbours answers from them,
+        // where asking for more than it holds would sort every row.
+        let far = Self::FAR
+            .min(n - 1)
+            .min(prob.neighbors_held().unwrap_or(usize::MAX));
+        self.near = prob.nearest_neighbors(far);
 
         self.open.clear();
         for v in 0..n {
             let (ea, eb) = (a.adj[v], b.adj[v]);
-            let mut k = 0;
-            for &w in &ea {
-                if !eb.contains(&w) {
-                    self.remaining[0][v][k] = w;
-                    k += 1;
+            // The edges each parent has at `v` and the other lacks.
+            for (t, (mine, theirs)) in [(ea, eb), (eb, ea)].into_iter().enumerate() {
+                let mut k = 0;
+                for &w in &mine {
+                    if !theirs.contains(&w) {
+                        self.remaining[t][v][k] = w;
+                        k += 1;
+                    }
                 }
+                self.count[t][v] = k as u8;
             }
-            self.count[0][v] = k as u8;
-            let mut k = 0;
-            for &w in &eb {
-                if !ea.contains(&w) {
-                    self.remaining[1][v][k] = w;
-                    k += 1;
-                }
-            }
-            self.count[1][v] = k as u8;
-            if k > 0 {
+            if self.count[1][v] > 0 {
                 self.open.push(v as u32);
             }
         }
@@ -370,22 +370,16 @@ impl Mating {
                 (before, after)
             };
             self.write(v, from_a, from_b);
+            self.changes.push(EdgeChange {
+                added: idx % 2 == 1,
+                u: v,
+                v: after,
+            });
             if idx % 2 == 0 {
-                self.changes.push(EdgeChange {
-                    added: false,
-                    u: v,
-                    v: after,
-                });
                 // The removed edge joins two neighbors in the order, and
                 // the cut falls after the earlier of them.
                 let (p, q) = (self.inv[v as usize], self.inv[after as usize]);
                 self.cuts.push(if (p + 1) % n == q { p } else { q });
-            } else {
-                self.changes.push(EdgeChange {
-                    added: true,
-                    u: v,
-                    v: after,
-                });
             }
         }
 
@@ -491,10 +485,7 @@ impl Mating {
                 .find(|&v| !self.in_unit[v as usize])
                 .expect("another sub-tour exists");
             let d = self.work[c as usize][0];
-            let gain = prob.distance(a as usize, b as usize)
-                + prob.distance(c as usize, d as usize)
-                - prob.distance(a as usize, c as usize)
-                - prob.distance(b as usize, d as usize);
+            let gain = dist(a, b) + dist(c, d) - dist(a, c) - dist(b, d);
             (gain, [a, b, c, d])
         });
 
@@ -548,7 +539,8 @@ impl Mating {
 /// A genetic algorithm for the symmetric TSP built on edge assembly
 /// crossover.
 ///
-/// The population starts as random tours, each taken to a local optimum.
+/// The population starts as the incumbent and random tours, each taken to a
+/// local optimum.
 /// Every generation pairs each member with the next in a random order of the
 /// population. A pair makes up to `offspring_per_pair` offspring, and the one
 /// the selection prefers replaces the first parent of the pair, if it is
@@ -615,7 +607,7 @@ impl Mating {
 ///     .collect();
 /// let tsp = Tsp::new("ring".into(), coords);
 /// let mut state = SearchState::new_with_seed(&tsp, 1);
-/// EdgeAssemblyCrossoverForTsp::new(StopCondition::iterations(2_000), 20, 10)
+/// EdgeAssemblyCrossoverForTsp::new(StopCondition::iterations(2_000), 20, 10, EaxSelection::Entropy)
 ///     .run(&mut state)?;
 /// assert!(state.best_solution.objective < 62.9);
 /// # Ok::<(), optopus::error::OptError>(())
@@ -626,6 +618,8 @@ impl Mating {
 /// - Nagata, Y. and Kobayashi, S. "A Powerful Genetic Algorithm Using Edge
 ///   Assembly Crossover for the Traveling Salesman Problem." *INFORMS Journal
 ///   on Computing*, 25(2), 346-363, 2013.
+/// - Nagata, Y. GA-EAX, the authors' implementation,
+///   <https://github.com/nagata-yuichi/GA-EAX>, MIT license.
 pub struct EdgeAssemblyCrossover {
     stop_condition: StopCondition,
     population_size: usize,
@@ -651,9 +645,9 @@ pub struct EdgeAssemblyCrossover {
 
 impl EdgeAssemblyCrossover {
     /// The population size of the published algorithm.
-    pub const POPULATION_SIZE: usize = 300;
+    pub const DEFAULT_POPULATION_SIZE: usize = 300;
     /// The offspring a pair makes in the published algorithm.
-    pub const OFFSPRING_PER_PAIR: usize = 30;
+    pub const DEFAULT_OFFSPRING_PER_PAIR: usize = 30;
     /// The generations without a better tour after which a limit on them is
     /// set, times the offspring per pair.
     const STAGNATION_OFFSPRING: usize = 1500;
@@ -668,6 +662,7 @@ impl EdgeAssemblyCrossover {
         stop_condition: StopCondition,
         population_size: usize,
         offspring_per_pair: usize,
+        selection: EaxSelection,
     ) -> Self {
         assert!(population_size >= 2, "population_size must be at least 2");
         assert!(
@@ -678,7 +673,7 @@ impl EdgeAssemblyCrossover {
             stop_condition,
             population_size,
             offspring_per_pair,
-            selection: EaxSelection::default(),
+            selection,
             members: Vec::new(),
             counts: EdgeCounts::default(),
             mating_order: Vec::new(),
@@ -693,17 +688,6 @@ impl EdgeAssemblyCrossover {
             // a pass changes nothing.
             descent: AnchoredTourDescent::new().with_max_passes(usize::MAX),
         }
-    }
-
-    /// Builder-style: which offspring of a pair replaces the first parent.
-    pub fn with_selection(mut self, selection: EaxSelection) -> Self {
-        self.selection = selection;
-        self
-    }
-
-    /// The generations run so far.
-    pub fn generation(&self) -> u64 {
-        self.generation
     }
 
     /// Adds one member, the incumbent for the first and a random tour for
@@ -722,7 +706,7 @@ impl EdgeAssemblyCrossover {
         let sol = prob.finish(&partial);
         let member = Member::from_tour(&sol.tour, sol.objective);
         if self.selection == EaxSelection::Entropy {
-            self.counts.add_member(&member);
+            self.counts.add_tour(&member.adj);
         }
         self.members.push(member);
         if self.members.len() == 1 || sol.is_better_than(&state.solution) {
@@ -733,8 +717,8 @@ impl EdgeAssemblyCrossover {
         state.update_best();
     }
 
-    /// Closes a generation: draws the next mating order and applies the two
-    /// rules that end a run.
+    /// Closes a generation. It draws the next mating order and applies the
+    /// two rules that end a run.
     fn turn_generation(&mut self, rng: &mut SmallRng) {
         // Only the first call comes before any mating.
         if self.next_pair > 0 {
@@ -748,13 +732,16 @@ impl EdgeAssemblyCrossover {
                 Some(limit) if limit <= stagnant => self.finished = true,
                 _ => {}
             }
-            let (lo, hi) = self
+            // The published rule, the average no longer above the best, with
+            // a tolerance relative to the length so it holds on any scale.
+            let best = self
                 .members
                 .iter()
-                .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), m| {
-                    (lo.min(m.length), hi.max(m.length))
-                });
-            if hi - lo < 1e-3 {
+                .map(|m| m.length)
+                .fold(f64::INFINITY, f64::min);
+            let average =
+                self.members.iter().map(|m| m.length).sum::<f64>() / self.members.len() as f64;
+            if average - best <= 1e-12 * best.abs() {
                 self.finished = true;
             }
         }
@@ -870,8 +857,12 @@ impl Heuristic<Tsp> for EdgeAssemblyCrossover {
         let prob: &Tsp = state.instance;
         let n = prob.get_n();
         if n < 5 {
-            // Every tour of four cities or fewer is a local optimum of the
-            // descent or one exchange from it, and there is nothing to mate.
+            // There is nothing to mate. Four cities still take one descent,
+            // which a crossing tour of them needs.
+            if n == 4 && self.members.is_empty() {
+                self.counts.reset(n);
+                self.grow(state);
+            }
             self.finished = true;
             return Ok(());
         }
@@ -982,11 +973,7 @@ mod tests {
             mating.set_parents(&tsp, &a, &b, &mut rng);
             for which in 0..mating.spans.len() {
                 let gain = mating.build(&tsp, which, &mut rng);
-                let child = Member {
-                    adj: mating.work.clone(),
-                    length: 0.0,
-                };
-                let tour = child.tour();
+                let tour: Vec<usize> = around(&mating.work, 0).map(|c| c as usize).collect();
                 assert_eq!(tour.len(), 80, "the sub-tours were all joined");
                 let length = tsp.calculate_tour_length(&tour).unwrap();
                 assert!((a.length - gain - length).abs() < 1e-6);
@@ -1006,7 +993,7 @@ mod tests {
         let mut counts = EdgeCounts::default();
         counts.reset(50);
         for m in &members {
-            counts.add_member(m);
+            counts.add_tour(&m.adj);
         }
         let entropy = |counts: &EdgeCounts| -> f64 {
             counts
@@ -1030,15 +1017,11 @@ mod tests {
             "the counts are put back"
         );
 
-        let child = Member {
-            adj: mating.work.clone(),
-            length: 0.0,
-        };
         let mut after = EdgeCounts::default();
         after.reset(50);
-        after.add_member(&child);
+        after.add_tour(&mating.work);
         for m in &members[1..] {
-            after.add_member(m);
+            after.add_tour(&m.adj);
         }
         assert!((before - entropy(&after) - loss).abs() < 1e-9);
     }
@@ -1050,8 +1033,7 @@ mod tests {
             let run = || {
                 let mut state = SearchState::new_with_seed(&tsp, 9);
                 let mut search =
-                    EdgeAssemblyCrossover::new(StopCondition::iterations(3_000), 20, 10)
-                        .with_selection(selection);
+                    EdgeAssemblyCrossover::new(StopCondition::iterations(3_000), 20, 10, selection);
                 search.run(&mut state).unwrap();
                 let first = search
                     .members
@@ -1070,14 +1052,18 @@ mod tests {
         }
     }
 
-    /// A population that has become one tour ends the run by itself.
     /// The solution a run leaves is the best tour of the population, not the
     /// last member built, so a step composed after it starts there.
     #[test]
     fn the_solution_left_is_the_best_member() {
         let tsp = scattered(60, 21);
         let mut state = SearchState::new_with_seed(&tsp, 2);
-        let mut search = EdgeAssemblyCrossover::new(StopCondition::iterations(200), 12, 8);
+        let mut search = EdgeAssemblyCrossover::new(
+            StopCondition::iterations(200),
+            12,
+            8,
+            EaxSelection::Entropy,
+        );
         search.run(&mut state).unwrap();
         let shortest = search
             .members
@@ -1093,15 +1079,20 @@ mod tests {
         assert_eq!(tsp.calculate_tour_length(&sol.tour).unwrap(), sol.objective);
     }
 
+    /// A population that has become one tour ends the run by itself.
     #[test]
     fn a_converged_population_ends_the_run() {
         let tsp = scattered(30, 11);
         let mut state = SearchState::new_with_seed(&tsp, 1);
-        let mut search = EdgeAssemblyCrossover::new(StopCondition::new(None, None, None), 6, 10)
-            .with_selection(EaxSelection::Greedy);
+        let mut search = EdgeAssemblyCrossover::new(
+            StopCondition::new(None, None, None),
+            6,
+            10,
+            EaxSelection::Greedy,
+        );
         search.run(&mut state).unwrap();
         assert!(search.finished);
-        assert!(search.generation() >= 1);
+        assert!(search.generation >= 1);
     }
 
     #[test]
@@ -1115,9 +1106,10 @@ mod tests {
             .collect();
         let tsp = Tsp::from_distance_matrix("asym".into(), matrix).unwrap();
         let mut state = SearchState::new_with_seed(&tsp, 1);
-        let err = EdgeAssemblyCrossover::new(StopCondition::iterations(10), 4, 4)
-            .run(&mut state)
-            .unwrap_err();
+        let err =
+            EdgeAssemblyCrossover::new(StopCondition::iterations(10), 4, 4, EaxSelection::Entropy)
+                .run(&mut state)
+                .unwrap_err();
         assert!(err.to_string().contains("symmetric"), "{err}");
     }
 
@@ -1136,9 +1128,14 @@ mod tests {
             8,
         );
         let mut state = SearchState::new_with_seed(&tsp, 1);
-        EdgeAssemblyCrossover::new(StopCondition::iterations(500), 10, 10)
-            .run(&mut state)
-            .unwrap();
+        EdgeAssemblyCrossover::new(
+            StopCondition::iterations(500),
+            10,
+            10,
+            EaxSelection::Entropy,
+        )
+        .run(&mut state)
+        .unwrap();
         let best = &state.best_solution;
         assert_eq!(
             tsp.calculate_tour_length(&best.tour).unwrap(),
@@ -1149,6 +1146,74 @@ mod tests {
     #[test]
     #[should_panic(expected = "population_size must be at least 2")]
     fn a_population_of_one_is_rejected() {
-        let _ = EdgeAssemblyCrossover::new(StopCondition::iterations(1), 1, 30);
+        let _ =
+            EdgeAssemblyCrossover::new(StopCondition::iterations(1), 1, 30, EaxSelection::Entropy);
+    }
+
+    /// Four cities take one descent, so a crossing tour of a square comes
+    /// back uncrossed.
+    #[test]
+    fn four_cities_end_at_the_optimum() {
+        let tsp = Tsp::new(
+            "square".into(),
+            vec![(0.0, 0.0), (10.0, 10.0), (10.0, 0.0), (0.0, 10.0)],
+        );
+        for seed in 0..20 {
+            let mut state = SearchState::new_with_seed(&tsp, seed);
+            EdgeAssemblyCrossover::new(StopCondition::iterations(100), 4, 4, EaxSelection::Entropy)
+                .run(&mut state)
+                .unwrap();
+            assert!(
+                (state.best_solution.objective - 40.0).abs() < 1e-9,
+                "seed {seed}"
+            );
+        }
+    }
+
+    /// The convergence test is relative to the length, so an instance in
+    /// small units runs as long as the same instance in large ones.
+    #[test]
+    fn convergence_does_not_depend_on_the_units() {
+        let run = |scale: f64| {
+            let tsp = scattered(120, 4);
+            let coords = tsp
+                .coordinates()
+                .unwrap()
+                .iter()
+                .map(|&(x, y)| (x * scale, y * scale))
+                .collect();
+            let tsp = Tsp::new("scaled".into(), coords);
+            let mut state = SearchState::new_with_seed(&tsp, 3);
+            EdgeAssemblyCrossover::new(
+                StopCondition::iterations(2_000),
+                12,
+                8,
+                EaxSelection::Entropy,
+            )
+            .run(&mut state)
+            .unwrap();
+            state.iteration
+        };
+        assert_eq!(run(1e-6), run(1.0));
+    }
+
+    /// An instance that keeps a few neighbours per city is asked for no more
+    /// than it keeps.
+    #[test]
+    fn a_nearest_only_instance_is_asked_for_what_it_keeps() {
+        let tsp = scattered(60, 8);
+        let coords = tsp.coordinates().unwrap().to_vec();
+        let tsp = Tsp::with_nearest_neighbors(
+            "nearest".into(),
+            coords,
+            crate::building_blocks::instance::EdgeWeightType::Continuous,
+            8,
+        );
+        assert_eq!(tsp.neighbors_held(), Some(8));
+        let mut state = SearchState::new_with_seed(&tsp, 1);
+        EdgeAssemblyCrossover::new(StopCondition::iterations(300), 10, 6, EaxSelection::Entropy)
+            .run(&mut state)
+            .unwrap();
+        assert_eq!(state.best_solution.tour.len(), 60);
     }
 }

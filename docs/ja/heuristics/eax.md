@@ -17,6 +17,7 @@ let mut eax = EdgeAssemblyCrossoverForTsp::new(
     StopCondition::duration(std::time::Duration::from_secs(30)),
     /* population_size    = */ 300,
     /* offspring_per_pair = */ 30,
+    EaxSelection::Entropy,
 );
 eax.run(&mut state)?;
 println!("tour length = {}", state.best_solution.objective);
@@ -38,7 +39,7 @@ println!("tour length = {}", state.best_solution.objective);
 1. 両親の片方だけが持つ辺を取り出します。どの都市でも、一方の親から来る辺と他方から来る辺は同じ本数です。
 2. それらを AB-cycle に分けます。AB-cycle は、1 人目の親の辺と 2 人目の親の辺を交互にたどる閉路です。歩き始めの都市はランダムで、選択肢があるところもランダムに選びます。
 3. 子は、1 人目の親で AB-cycle を 1 つ入れ替えたものです。その cycle にある 1 人目の親の辺を外し、2 人目の親の辺を入れます。どの都市も辺を 2 本持ったままなので、結果は 1 本の巡回路か、複数の部分巡回路です。
-4. 部分巡回路を、小さいものから順につなぎます。最小のものについて、その辺 1 本と別の部分巡回路の辺 1 本を外し、4 つの端をつなぐ 2 本の辺を入れます。入れ替えは最も安いものを選びます。相手の辺は、部分巡回路の各都市の近傍 10 都市から探し、見つからなければ近傍 50 都市まで広げます。
+4. 部分巡回路を、小さいものから順につなぎます。最小のものについて、その辺 1 本と別の部分巡回路の辺 1 本を外し、4 つの端をつなぐ 2 本の辺を入れます。入れ替えは最も安いものを選びます。相手の辺は、部分巡回路の各都市の近傍 10 都市から探し、見つからなければ近傍 50 都市まで広げます。大きな TSPLIB ファイルのように都市ごとに持つ近傍がそれより少ないインスタンスでは、持っている分まで広げます。
 
 1 回の交配は、重複なしで引いた最大 `offspring_per_pair` 個の AB-cycle から、子を 1 つずつ作ります。
 
@@ -61,7 +62,7 @@ println!("tour length = {}", state.best_solution.objective);
 
 停止条件のほかに、実行は次の 2 つの場合に自分から終わります。
 
-- 集団のすべての巡回路が同じ長さになった。
+- 集団の平均の長さが最良と(最良の 1 兆分の 1 の差のうちで)等しくなった。つまりすべての巡回路が同じ長さになった。
 - 最良の巡回路が停滞した。最良が `1500 / offspring_per_pair` 世代のあいだ更新されなかった時点で、それまでの世代数の 10 分の 1 を上限とし、最良がその世代数だけ更新されなければ終わります。
 
 ### 入っていないもの { #what-is-not-here }
@@ -76,15 +77,13 @@ EdgeAssemblyCrossoverForTsp::new(
     stop_condition: StopCondition,
     population_size: usize,      // 2 以上
     offspring_per_pair: usize,   // 1 以上
+    selection: EaxSelection,     // どの子が 1 人目の親を置き換えるか
 ) -> Self
 ```
 
-`stop_condition` は実行の終わりを決めます。[停止条件](../guide/stop_conditions.md)を参照してください。交配 1 回が 1 反復です。
-公開されている値は `300` と `30` で、関連定数 `POPULATION_SIZE` と `OFFSPRING_PER_PAIR` です。
-
-| Builder | 設定するもの | 既定値 |
-|---|---|---|
-| `with_selection(EaxSelection)` | どの子が 1 人目の親を置き換えるか | `EaxSelection::Entropy` |
+`stop_condition` は実行の終わりを決めます。[停止条件](../guide/stop_conditions.md)を参照してください。交配 1 回と、最初の集団の 1 人を作ることが、それぞれ 1 反復です。
+公開されている値は `300` と `30` で、関連定数 `DEFAULT_POPULATION_SIZE` と `DEFAULT_OFFSPRING_PER_PAIR` です。
+公開されている選択は `EaxSelection::Entropy` です。
 
 集団の構築には、個体 1 つにつきランダムな巡回路からの降下 1 回がかかります。メモリは、個体 1 つにつき都市ごとに隣 2 つ分です。
 
@@ -109,3 +108,4 @@ max_duration_secs = 60.0
 - Nagata, Y. and Kobayashi, S. "A Powerful Genetic Algorithm Using Edge
   Assembly Crossover for the Traveling Salesman Problem." *INFORMS Journal on
   Computing*, 25(2), 346-363, 2013.
+- Nagata, Y. GA-EAX、著者の実装、<https://github.com/nagata-yuichi/GA-EAX>、MIT ライセンス。公開されている値と第 1 段階の手順はここから読みました。

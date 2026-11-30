@@ -597,8 +597,8 @@ impl ConfigurableProblem for Tsp {
                 ..
             } => {
                 type Eax = EdgeAssemblyCrossoverForTsp;
-                let population_size = population_size.unwrap_or(Eax::POPULATION_SIZE);
-                let offspring_per_pair = offspring_per_pair.unwrap_or(Eax::OFFSPRING_PER_PAIR);
+                let population_size = population_size.unwrap_or(300);
+                let offspring_per_pair = offspring_per_pair.unwrap_or(30);
                 // The constructor asserts the same, so a config fails here
                 // rather than panicking in a run.
                 if population_size < 2 {
@@ -620,9 +620,12 @@ impl ConfigurableProblem for Tsp {
                         )));
                     }
                 };
-                Ok(Box::new(
-                    Eax::new(cond, population_size, offspring_per_pair).with_selection(selection),
-                ))
+                Ok(Box::new(Eax::new(
+                    cond,
+                    population_size,
+                    offspring_per_pair,
+                    selection,
+                )))
             }
             HeuristicConfig::GreedyRandomizedConstruction { .. }
             | HeuristicConfig::AdaptiveLargeNeighborhoodSearch { .. } => {

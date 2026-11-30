@@ -47,9 +47,9 @@ by itself.
 
 | Instance | EAX, entropy | EAX, greedy | Iterated LKH | ALNS |
 |---|---|---|---|---|
-| eil101 | 629.0 in 0.12 s | 629.0 in 0.08 s | 629.0 | 631.4 |
-| ch150 | 6528.0 in 0.24 s | 6528.0 in 0.22 s | 6528.0 | 6558.6 |
-| dsj1000 | 18660188.0 in 8.5 s | 18660188.0 in 3.4 s | 19039074.6 | 19027145.8 |
+| eil101 | 629.0 in 0.11 s | 629.0 in 0.09 s | 629.0 | 631.4 |
+| ch150 | 6528.0 in 0.16 s | 6528.0 in 0.15 s | 6528.0 | 6558.6 |
+| dsj1000 | 18660188.0 in 3.7 s | 18660188.0 in 1.8 s | 19039074.6 | 19027145.8 |
 
 Every run of both selections reached the same length. For dsj1000 that length
 is the optimal tour length the DIMACS challenge page lists. The values for
@@ -67,3 +67,14 @@ greedy one at 50854730 after 136 s, and ALNS stood at 54432689 at its limit.
 One run does not separate the two selections. The instance keeps only
 nearest neighbours instead of a matrix, the case the symmetry check has to
 let through.
+
+The EAX columns were taken again after the run's end was made the published
+one, the average length of the population no more than the best, with a
+tolerance of a trillionth of the length so it holds in any units. The
+lengths are the same and the earlier build took 8.5 and 3.4 s on dsj1000.
+The published crossover also refuses an offspring as long as the second
+parent unless it lies nearer the first, but the size it compares is set only
+by the second stage's search, so in the first stage the rule does not act
+and is not written here. An instance that keeps only the nearest neighbours
+of each city, as `Tsp::load_file` does above 2000 cities, is asked for no
+more than it keeps, where asking for 50 sorted every row.

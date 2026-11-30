@@ -19,6 +19,7 @@ let mut eax = EdgeAssemblyCrossoverForTsp::new(
     StopCondition::duration(std::time::Duration::from_secs(30)),
     /* population_size    = */ 300,
     /* offspring_per_pair = */ 30,
+    EaxSelection::Entropy,
 );
 eax.run(&mut state)?;
 println!("tour length = {}", state.best_solution.objective);
@@ -53,7 +54,8 @@ mating, or the construction of one member while the population is being built.
    edges and one edge of another sub-tour, and add the two edges that connect
    the four ends, choosing the exchange that costs the least. The other edge
    is looked for among the 10 nearest cities of each city of the sub-tour,
-   and among the 50 nearest if that finds none.
+   and among the 50 nearest if that finds none. An instance that keeps fewer
+   neighbours per city, as a large TSPLIB file does, widens to those it keeps.
 
 A mating makes one offspring from each of up to `offspring_per_pair`
 AB-cycles, drawn without repetition.
@@ -84,7 +86,8 @@ offspring that costs no entropy at all scores highest.
 
 Besides its stop condition, a run ends by itself in two cases.
 
-- Every tour of the population has the same length.
+- The average length of the population is the best, to within a
+  trillionth of it, so every tour has the same length.
 - The best tour stagnates. Once it has stood for `1500 / offspring_per_pair`
   generations, a tenth of the generations run so far becomes the limit, and
   the run ends when the best tour has stood for that many.
@@ -105,17 +108,15 @@ EdgeAssemblyCrossoverForTsp::new(
     stop_condition: StopCondition,
     population_size: usize,      // at least 2
     offspring_per_pair: usize,   // at least 1
+    selection: EaxSelection,     // which offspring replaces the first parent
 ) -> Self
 ```
 
 `stop_condition` decides when the run ends, see [Stop
-conditions](../guide/stop_conditions.md), and counts one mating as one
-iteration. The published values are `300` and `30`, the associated constants
-`POPULATION_SIZE` and `OFFSPRING_PER_PAIR`.
-
-| Builder | Sets | Default |
-|---|---|---|
-| `with_selection(EaxSelection)` | which offspring replaces the first parent | `EaxSelection::Entropy` |
+conditions](../guide/stop_conditions.md), and counts one mating, and each
+member built for the first population, as one iteration. The published values are `300` and `30`, the associated constants
+`DEFAULT_POPULATION_SIZE` and `DEFAULT_OFFSPRING_PER_PAIR`.
+The published selection is `EaxSelection::Entropy`.
 
 Building the population costs one descent from a random tour per member, and
 the memory is two neighbours per city per member.
@@ -141,3 +142,6 @@ An instance with asymmetric distances fails each run with an error.
 - Nagata, Y. and Kobayashi, S. "A Powerful Genetic Algorithm Using Edge
   Assembly Crossover for the Traveling Salesman Problem." *INFORMS Journal on
   Computing*, 25(2), 346-363, 2013.
+- Nagata, Y. GA-EAX, the authors' implementation,
+  <https://github.com/nagata-yuichi/GA-EAX>, MIT license. The published values
+  and the steps of the first stage were read from it.
