@@ -65,7 +65,9 @@ impl SubProblemExtractable for VertexCover {
 mod tests {
     use super::*;
     use crate::building_blocks::instance::Graph;
+    use crate::trait_defs::ProblemTrait;
     use rand::SeedableRng;
+    use rand::rngs::SmallRng;
 
     fn make_vc() -> VertexCover {
         let mut g = Graph::new();
@@ -75,26 +77,24 @@ mod tests {
         VertexCover::new(g)
     }
 
+    /// The offspring keeps every vertex the parents agree on.
     #[test]
-    fn path_relinking_runs_and_replays_under_a_seed() {
-        use crate::building_blocks::instance::Graph;
-        use crate::building_blocks::representation::PathRelinkingCrossover;
-        use crate::trait_defs::ProblemTrait;
-        use rand::SeedableRng;
-        use rand::rngs::SmallRng;
-
+    fn path_relinking_keeps_what_the_parents_share() {
         let mut rng = SmallRng::seed_from_u64(9);
         let vc = VertexCover::new(Graph::erdos_renyi(30, 0.2, &mut rng));
-        let a = vc.new_solution(&mut rng);
-        let b = vc.new_solution(&mut rng);
-        let run = |seed| {
-            let mut rng = SmallRng::seed_from_u64(seed);
-            PathRelinkingCrossover::random()
-                .crossover(&vc, &a, &b, &mut rng)
-                .unwrap()
-                .x
-        };
-        assert_eq!(run(4), run(4));
+        for mut relinking in [
+            PathRelinkingCrossover::greedy(),
+            PathRelinkingCrossover::random(),
+        ] {
+            let a = vc.new_solution(&mut rng);
+            let b = vc.new_solution(&mut rng);
+            let child = relinking.crossover(&vc, &a, &b, &mut rng).unwrap();
+            for i in 0..30 {
+                if a.x[i] == b.x[i] {
+                    assert_eq!(child.x[i], a.x[i], "vertex {i}");
+                }
+            }
+        }
     }
 
     #[test]

@@ -167,7 +167,9 @@ A crossover for the binary problems, MaxCut, QUBO, MaxSAT and vertex cover.
 The offspring is a solution on a path from the first parent toward the second.
 
 1. The variables the parents disagree on are listed. The path flips them one
-   at a time, so every solution on it keeps what the parents share.
+   at a time, so every solution on it keeps what the parents share. On
+   MaxCut it may lead to the complement of the second parent instead, the
+   same cut, and then it keeps what the two cuts share.
 2. `PathRelinkingCrossover::greedy()` takes at every step the flip that leaves
    the best solution. `PathRelinkingCrossover::random()` draws the flip.
 3. Of the solutions at least a third of the path away from both parents, the

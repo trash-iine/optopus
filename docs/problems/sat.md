@@ -67,6 +67,8 @@ DIMACS literals are 1-indexed and `x` is 0-indexed, so variable `v` of the file 
 
 - `SatUniformCrossover`, per-variable random parent selection.
 - `Sat` implements `SubProblemExtractable` for `SubProblemBasedCrossover`.
+- `PathRelinkingCrossover`, the best solution on a path of flips between the
+  parents ([details](../heuristics/genetic_algorithm.md#pathrelinkingcrossover)).
 
 ## File format
 

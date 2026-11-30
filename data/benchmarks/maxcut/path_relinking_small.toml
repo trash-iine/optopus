@@ -1,0 +1,83 @@
+# The genetic search of path_relinking_gset.toml at 30 s on the dense graph G1,
+# on G43, and on two QUBO instances. The second measurement of decisions/0024.
+num_runs = 5
+seed = 42
+
+[[instances]]
+path = "data/instances/max_cut/G1"
+problem = "MaxCut"
+
+[[instances]]
+path = "data/instances/max_cut/G43"
+problem = "MaxCut"
+
+[[instances]]
+path = "data/instances/qubo/bqp/bqp500_1.txt"
+problem = "Qubo"
+
+[[instances]]
+path = "data/instances/qubo/bqp/bqp1000_1.txt"
+problem = "Qubo"
+
+[[heuristics]]
+kind = "GeneticAlgorithm"
+population_size = 10
+crossover_kind = "PathRelinking"
+[heuristics.stop_condition]
+max_duration_secs = 30.0
+
+[[heuristics.steps]]
+kind = "TabuSearch"
+neighbor = "Flip"
+tabu_tenure = [15, 300]
+[heuristics.steps.stop_condition]
+max_failed_update = 10000
+
+[[heuristics.steps]]
+kind = "TabuSearch"
+neighbor = "Flip"
+tabu_tenure = [15, 300]
+[heuristics.steps.stop_condition]
+max_failed_update = 10000
+
+[[heuristics]]
+kind = "GeneticAlgorithm"
+population_size = 10
+crossover_kind = "RandomPathRelinking"
+[heuristics.stop_condition]
+max_duration_secs = 30.0
+
+[[heuristics.steps]]
+kind = "TabuSearch"
+neighbor = "Flip"
+tabu_tenure = [15, 300]
+[heuristics.steps.stop_condition]
+max_failed_update = 10000
+
+[[heuristics.steps]]
+kind = "TabuSearch"
+neighbor = "Flip"
+tabu_tenure = [15, 300]
+[heuristics.steps.stop_condition]
+max_failed_update = 10000
+
+[[heuristics]]
+kind = "GeneticAlgorithm"
+population_size = 10
+crossover_kind = "Uniform"
+[heuristics.stop_condition]
+max_duration_secs = 30.0
+
+[[heuristics.steps]]
+kind = "TabuSearch"
+neighbor = "Flip"
+tabu_tenure = [15, 300]
+[heuristics.steps.stop_condition]
+max_failed_update = 10000
+
+[[heuristics.steps]]
+kind = "TabuSearch"
+neighbor = "Flip"
+tabu_tenure = [15, 300]
+[heuristics.steps.stop_condition]
+max_failed_update = 10000

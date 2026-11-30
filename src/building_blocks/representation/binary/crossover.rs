@@ -4,7 +4,7 @@
 use rand::Rng;
 
 use crate::error::OptError;
-use crate::trait_defs::{BinaryProblem, MoveToNeighbor, Rankable};
+use crate::trait_defs::{BinaryProblem, MoveToNeighbor, Rankable, rank_cmp};
 
 /// Uniform crossover over binary variables.
 ///
@@ -42,7 +42,9 @@ enum PathOrder {
 ///
 /// The offspring is a solution on a path from the first parent toward the
 /// second. The path flips, one at a time, the variables the parents disagree
-/// on, so every solution on it keeps what the parents share. Of the solutions
+/// on, so every solution on it keeps what the parents share. On MaxCut the
+/// path may lead to the complement of the second parent instead, which is the
+/// same cut, and then it keeps what the two cuts share. Of the solutions
 /// that are at least `distance_scale` of the way from both parents, the best
 /// is returned. A solution next to a parent would fall back into that parent
 /// under the improvement a genetic search runs on its offspring, which is what
@@ -88,13 +90,13 @@ pub struct PathRelinkingCrossover {
 impl PathRelinkingCrossover {
     /// The share of the path an offspring keeps from each parent, unless
     /// [`with_distance_scale`](Self::with_distance_scale) says otherwise.
-    pub const DISTANCE_SCALE: f64 = 1.0 / 3.0;
+    pub const DEFAULT_DISTANCE_SCALE: f64 = 1.0 / 3.0;
 
     /// A relinking that takes the best flip at every step.
     pub fn greedy() -> Self {
         Self {
             order: PathOrder::Greedy,
-            distance_scale: Self::DISTANCE_SCALE,
+            distance_scale: Self::DEFAULT_DISTANCE_SCALE,
         }
     }
 
@@ -102,7 +104,7 @@ impl PathRelinkingCrossover {
     pub fn random() -> Self {
         Self {
             order: PathOrder::Random,
-            distance_scale: Self::DISTANCE_SCALE,
+            distance_scale: Self::DEFAULT_DISTANCE_SCALE,
         }
     }
 
@@ -153,28 +155,37 @@ impl PathRelinkingCrossover {
         }
         let nearest =
             ((self.distance_scale * distance as f64).ceil() as usize).clamp(1, distance / 2);
+        let mut path = Vec::with_capacity(distance - nearest);
         for _ in 0..nearest {
-            self.step(prob, &mut sol, &mut flips, rng)?;
+            path.push(self.step(prob, &mut sol, &mut flips, rng)?);
         }
+        // The best catches up with the walk by taking the flips `sol` took
+        // since, in the same order, so it is copied once and ends as the
+        // best solution the walk passed.
         let mut best = sol.clone();
+        let mut caught_up = path.len();
         for _ in nearest..distance - nearest {
-            self.step(prob, &mut sol, &mut flips, rng)?;
+            path.push(self.step(prob, &mut sol, &mut flips, rng)?);
             if sol.is_better_than(&best) {
-                best.clone_from(&sol);
+                for &i in &path[caught_up..] {
+                    prob.flip_move(&best, i)
+                        .apply_to_solution(prob, &mut best)?;
+                }
+                caught_up = path.len();
             }
         }
         Ok(best)
     }
 
     /// Takes one step of the path, flipping one variable of `flips` and
-    /// taking it out of them.
+    /// taking it out of them, and says which.
     fn step<P>(
         &self,
         prob: &P,
         sol: &mut P::Solution,
         flips: &mut Vec<usize>,
         rng: &mut rand::rngs::SmallRng,
-    ) -> Result<(), OptError>
+    ) -> Result<usize, OptError>
     where
         P: BinaryProblem,
         P::Flip: Rankable,
@@ -184,21 +195,17 @@ impl PathRelinkingCrossover {
                 let pick = rng.random_range(0..flips.len());
                 (pick, prob.flip_move(sol, flips[pick]))
             }
-            PathOrder::Greedy => {
-                let mut pick = 0;
-                let mut best = prob.flip_move(sol, flips[0]);
-                for (at, &i) in flips.iter().enumerate().skip(1) {
-                    let flip = prob.flip_move(sol, i);
-                    if flip.is_better_than(&best) {
-                        best = flip;
-                        pick = at;
-                    }
-                }
-                (pick, best)
-            }
+            // The first of the tied best, as `min_by` keeps the first.
+            PathOrder::Greedy => flips
+                .iter()
+                .enumerate()
+                .map(|(at, &i)| (at, prob.flip_move(sol, i)))
+                .min_by(|(_, a), (_, b)| rank_cmp(b, a))
+                .expect("a path step has a variable to flip"),
         };
-        flips.swap_remove(pick);
-        flip.apply_to_solution(prob, sol)
+        let var = flips.swap_remove(pick);
+        flip.apply_to_solution(prob, sol)?;
+        Ok(var)
     }
 }
 
@@ -306,7 +313,12 @@ mod tests {
                 }
                 let from_a = child.distance(&a);
                 assert_eq!(from_a + child.distance(&b), d);
-                let nearest = (d as f64 / 3.0).ceil() as usize;
+                if d < 2 {
+                    assert_eq!(child.x, a.x, "nothing lies between");
+                    continue;
+                }
+                let share = PathRelinkingCrossover::DEFAULT_DISTANCE_SCALE;
+                let nearest = ((share * d as f64).ceil() as usize).clamp(1, d / 2);
                 assert!(from_a >= nearest && d - from_a >= nearest);
                 let rebuilt = MaxCutSolution::new_from_assignment(&mc, child.x.clone());
                 assert_eq!(child.objective, rebuilt.objective);
@@ -315,9 +327,8 @@ mod tests {
         }
     }
 
-    /// The greedy path is at least as good at its first admitted step as any
-    /// single flip order could make it, checked on the case of one admitted
-    /// step: two flips, where the offspring is the better of the two.
+    /// With two flips the only admitted step is the first, so the greedy path
+    /// returns the better of the two single flips.
     #[test]
     fn the_greedy_path_takes_the_better_flip() {
         let mc = MaxCut::new(Graph::from_edges([(0, 1, 1.0), (1, 2, 5.0), (2, 3, 1.0)]));

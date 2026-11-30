@@ -55,10 +55,11 @@ for (v, &side) in sol.x.iter().enumerate() {
 
 ## 交叉 { #crossover }
 
-- `MaxCutUniformCrossover`。頂点ごとにランダムに親を選びます。
+- `MaxCutUniformCrossover`。頂点ごとにランダムに親を選びます。相手は 2 人目の親とその補集合のうち近いほうです。カットとその補集合は同じカットなので、解どうしの距離もこの 2 つを同じものとして数えます。
 - `MaxCut` は `SubProblemExtractable` も実装しているので、`SubProblemBasedCrossover`
   が使えます。両親で一致している頂点は固定され、一致しない頂点が部分 MaxCut インスタンスになります。
   その辺には、固定された近傍へ向かうバイアス項が含まれます。
+- `PathRelinkingCrossover`。両親の間を 1 変数ずつ反転する経路上の最良解を返します。向かう先は第 2 親とその補集合のうち近いほうです([詳細](../heuristics/genetic_algorithm.md#pathrelinkingcrossover))。
 
 ## ファイル形式 { #file-format }
 
