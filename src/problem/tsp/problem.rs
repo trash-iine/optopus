@@ -277,6 +277,14 @@ impl Tsp {
         self.distances.coordinates()
     }
 
+    /// How many nearest neighbours per city the instance keeps, `None` when
+    /// it keeps every distance. [`nearest_neighbors`](Self::nearest_neighbors)
+    /// answers up to this many from what is kept, and more costs a sort of
+    /// every row.
+    pub fn neighbors_held(&self) -> Option<usize> {
+        self.distances.neighbors_held()
+    }
+
     /// The distance formula applied to the coordinates, `None` for an
     /// instance built from a distance matrix.
     pub fn edge_weight_type(&self) -> Option<EdgeWeightType> {

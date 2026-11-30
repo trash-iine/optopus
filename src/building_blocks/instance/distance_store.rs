@@ -313,6 +313,16 @@ impl DistanceStore {
         max
     }
 
+    /// How many nearest neighbours per node a nearest-neighbour store keeps,
+    /// the fewest of any node, and `None` for a store that keeps every
+    /// distance.
+    pub fn neighbors_held(&self) -> Option<usize> {
+        match &self.store {
+            Store::Nearest { rows, .. } => Some(rows.iter().map(Vec::len).min().unwrap_or(0)),
+            _ => None,
+        }
+    }
+
     /// For each node, its `k` nearest other nodes in ascending distance, ties
     /// by node index. A nearest-neighbour store that already holds at least
     /// `k` neighbours per node answers from its rows, any other store costs

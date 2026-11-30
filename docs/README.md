@@ -64,6 +64,7 @@ A metaheuristic optimization library for combinatorial problems, written in Rust
 - [Branch and Bound](heuristics/branch_and_bound.md)
 - [Meta-heuristics](heuristics/meta.md) (Sequential, Iterated (ILS), VNS, Restart)
 - [Lin-Kernighan-Helsgaun (TSP)](heuristics/lkh.md)
+- [Edge Assembly Crossover (TSP)](heuristics/eax.md)
 - [WalkSAT (MaxSAT)](heuristics/walksat.md)
 - [Hybrid Genetic Search (CVRP)](heuristics/hgs.md)
 
