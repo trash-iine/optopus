@@ -318,6 +318,7 @@ pub enum HeuristicConfig {
         /// violated. Default: 0.0003.
         #[serde(skip_serializing_if = "Option::is_none")]
         smoothing: Option<f64>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },

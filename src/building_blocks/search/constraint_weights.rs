@@ -66,6 +66,10 @@ impl<P: WeightedConstraints> ConstraintWeights<P> {
     }
 
     /// Applies `mv` to `sol` through the problem, so the prices follow.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of [`WeightedConstraints::apply_weighted`].
     pub fn apply(
         &mut self,
         problem: &P,

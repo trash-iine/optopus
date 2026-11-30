@@ -53,6 +53,11 @@ pub trait WeightedConstraints: ProblemTrait + Sized {
     /// The three change together because the prices follow the solution. A
     /// move applied any other way leaves them priced for a solution that is
     /// gone.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the move cannot be applied to `sol`. None of the
+    /// built-in problems returns one.
     fn apply_weighted(
         &self,
         sol: &mut Self::Solution,
