@@ -250,6 +250,7 @@ pub enum HeuristicConfig {
         /// "Entropy" (default) or "Greedy".
         #[serde(skip_serializing_if = "Option::is_none")]
         selection: Option<String>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
