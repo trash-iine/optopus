@@ -123,6 +123,12 @@ impl BinPacking {
 
     /// Loads an instance, `n capacity` followed by the `n` item sizes, all
     /// whitespace separated.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be read, if a value is
+    /// missing or does not parse, if values are left over, or if the capacity
+    /// is 0 or an item is empty or larger than the capacity.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, OptError> {
         use crate::building_blocks::instance::InstanceLines;
 
@@ -184,8 +190,10 @@ impl BinPacking {
     /// in order of their first item and computing the loads and objective,
     /// for starting a search somewhere other than a random packing.
     ///
-    /// Fails if `bin_of` does not give every item a bin or a bin is over
-    /// capacity.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if `bin_of` does not give every item
+    /// a bin or a bin is over capacity.
     ///
     /// # Examples
     ///
@@ -227,6 +235,12 @@ impl BinPacking {
 
     /// First Fit over the items in the given order, each into the first bin
     /// with room.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `order` names an index that is not an item. `order` is meant
+    /// to list every item once. An item it leaves out stays in bin 0, which
+    /// panics if bin 0 overflows.
     pub fn first_fit(&self, order: impl IntoIterator<Item = usize>) -> BinPackingSolution {
         let mut bin_of = vec![0; self.num_items()];
         self.first_fit_into(&mut Vec::new(), &mut bin_of, order);

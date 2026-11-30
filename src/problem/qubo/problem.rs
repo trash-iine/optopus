@@ -419,6 +419,12 @@ impl Qubo {
     /// Each entry sets `Q[i][j] = Q[j][i] = v`. When `i == j`, `v` is the linear
     /// (diagonal) coefficient. Duplicate entries follow [`set_q`](Self::set_q)
     /// semantics: the last write wins.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be opened or read, if
+    /// the header or an entry does not parse, or if an index is 0 or above `N`.
+    /// The error names the line.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, crate::error::OptError> {
         use crate::building_blocks::instance::InstanceLines;
 
@@ -435,25 +441,30 @@ impl Qubo {
             variables: (0..n).collect(),
         };
 
+        // A 1-indexed variable from the file, checked against the header,
+        // which fixes the problem's size as it does for `Graph::load_file`.
+        let index = |lines: &InstanceLines, v: usize, name: &str| {
+            if v == 0 {
+                return Err(lines.err(format!("index {name} must be >= 1 (1-indexed)")));
+            }
+            if v > n {
+                return Err(lines.err(format!(
+                    "index {name} = {v} exceeds variable count N = {n} declared in the header"
+                )));
+            }
+            Ok(v - 1)
+        };
         while let Some(line) = lines.next_data_line()? {
             let mut tokens = line.split_whitespace();
             let i: usize = lines.parse_next(&mut tokens, "index i in entry 'i j v'")?;
-            if i == 0 {
-                return Err(lines.err("index i must be >= 1 (1-indexed)"));
-            }
+            let i = index(&lines, i, "i")?;
             let j: usize = lines.parse_next(&mut tokens, "index j in entry 'i j v'")?;
-            if j == 0 {
-                return Err(lines.err("index j must be >= 1 (1-indexed)"));
-            }
+            let j = index(&lines, j, "j")?;
             let v: i32 = lines.parse_next(&mut tokens, "coefficient v in entry 'i j v'")?;
-            let (i, j) = (i - 1, j - 1);
-            qubo.ensure_capacity(i.max(j) + 1);
             qubo.adj[i].push((j, v));
             if i != j {
                 qubo.adj[j].push((i, v));
             }
-            qubo.ensure_variable(i);
-            qubo.ensure_variable(j);
         }
 
         // Sort each row once instead of inserting in order entry by entry. The
@@ -655,6 +666,18 @@ mod qubo_tests {
         assert_eq!(qubo.get_q(2, 2), 3);
         assert_eq!(qubo.get_q(2, 1), -6); // symmetric
         assert_eq!(qubo.num_of_variables(), 3);
+    }
+
+    #[test]
+    fn test_load_rejects_index_out_of_range() {
+        let path =
+            std::env::temp_dir().join(format!("optopus_qubo_oob_{}.txt", std::process::id()));
+        std::fs::write(&path, "2 2\n1 2 1\n2 3 1\n").unwrap();
+        let result = Qubo::load_file(&path);
+        let _ = std::fs::remove_file(&path);
+        let err = result.expect_err("an index above N must be rejected");
+        assert!(err.to_string().contains("exceeds variable count"), "{err}");
+        assert!(err.to_string().contains("line 3"), "{err}");
     }
 
     #[test]

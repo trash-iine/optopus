@@ -91,6 +91,10 @@ impl GraphColoring {
 
     /// Loads a [`GraphColoring`] instance from a file in the `N M / i j w`
     /// edge-list format (weights are ignored; coloring is unweighted).
+    ///
+    /// # Errors
+    ///
+    /// As [`Graph::load_file`].
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, crate::error::OptError> {
         Graph::load_file(path).map(Self::new)
     }
@@ -100,7 +104,10 @@ impl GraphColoring {
     /// `objective`) from scratch, for starting a search somewhere other than a
     /// random coloring.
     ///
-    /// Fails unless `colors` gives every vertex a color in `0..k`.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless `colors` gives every vertex a
+    /// color in `0..k`.
     pub fn solution_from_colors(
         &self,
         colors: Vec<usize>,

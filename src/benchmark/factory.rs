@@ -456,7 +456,7 @@ where
 
 /// Builds a `Box<dyn Heuristic<P>>` from a [`HeuristicConfig`].
 ///
-/// Meta-heuristics (Sequential / Iterated / Restart / GeneticAlgorithm) are
+/// Meta-heuristics (Sequential / Iterated / Restart / `GeneticAlgorithm`) are
 /// handled generically here; problem-specific kinds go to
 /// [`ConfigurableProblem::build_special_heuristic`]; neighbor-parameterized
 /// base kinds go through [`ConfigurableProblem::with_neighbor`] +
@@ -765,7 +765,7 @@ mod factory_tests {
         assert!(err.to_string().contains("beam_width"), "{err}");
     }
 
-    /// Out-of-range IteratedGreedy and ALNS values are config errors, not a
+    /// Out-of-range `IteratedGreedy` and ALNS values are config errors, not a
     /// constructor panic mid-startup.
     #[test]
     fn iterated_greedy_and_alns_reject_out_of_range_values() {

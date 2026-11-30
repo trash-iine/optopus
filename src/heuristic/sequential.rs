@@ -10,7 +10,9 @@ use crate::trait_defs::ProblemTrait;
 /// After each sub-heuristic completes, its results are merged back into the main state.
 /// The outer stopping condition is checked between sub-heuristic runs.
 pub struct Sequential<Problem: ProblemTrait> {
+    /// The overall budget, checked between the runs of the inner heuristics.
     pub stop_condition: super::StopCondition,
+    /// The heuristics, run in order and repeated until the budget is met.
     pub heuristics: Vec<Box<dyn Heuristic<Problem>>>,
 }
 
@@ -76,6 +78,7 @@ impl<Problem: ProblemTrait> Heuristic<Problem> for Sequential<Problem> {
 /// 3. Run `perturbation` to escape the local optimum.
 /// 4. Merge and repeat.
 pub struct Iterated<Problem: ProblemTrait> {
+    /// The overall budget, checked between the runs of the inner heuristics.
     pub stop_condition: super::StopCondition,
     /// Search phase (e.g. `LocalSearch` or `TabuSearch`).
     pub search: Box<dyn Heuristic<Problem>>,
@@ -84,6 +87,8 @@ pub struct Iterated<Problem: ProblemTrait> {
 }
 
 impl<Problem: ProblemTrait> Iterated<Problem> {
+    /// Create a new [`Iterated`] alternating `search` and `perturbation`
+    /// within `stop_condition`.
     pub fn new(
         stop_condition: super::StopCondition,
         search: Box<dyn Heuristic<Problem>>,

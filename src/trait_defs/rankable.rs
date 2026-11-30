@@ -210,6 +210,7 @@ use super::Evaluate;
 /// assert!(!is_better_after_move(&remove, &at, &at));
 /// ```
 pub trait Rankable {
+    /// Whether `self` ranks strictly before `other`. A tie is not better.
     fn is_better_than(&self, other: &Self) -> bool;
 }
 
@@ -227,6 +228,7 @@ pub trait RankKeys<const N: usize> {
     /// `#[rankable(tolerance = ..)]`.
     const TOLERANCE: f64 = 0.0;
 
+    /// The keys, first to last, each turned so that lower is better.
     fn rank_keys(&self) -> [f64; N];
 }
 
@@ -418,6 +420,7 @@ pub fn filter_best<R: Rankable, T: Iterator<Item = R>>(iter: T) -> Vec<R> {
 /// }
 /// ```
 pub trait Distance {
+    /// How far `self` is from `other`, 0 for equal solutions.
     fn distance(&self, other: &Self) -> usize;
 }
 

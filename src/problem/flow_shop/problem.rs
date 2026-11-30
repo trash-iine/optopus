@@ -84,6 +84,12 @@ impl FlowShop {
     /// Blank lines are skipped. Taillard's own files carry a seed and bounds
     /// in the header and are converted to this layout by
     /// `data/instances/scripts/gen_taillard_pfsp.py`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be read, if the header
+    /// or a time does not parse, if the file ends before the last machine's
+    /// row, or if a row holds more than `n_jobs` times.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, OptError> {
         use crate::building_blocks::instance::InstanceLines;
 
@@ -158,7 +164,10 @@ impl FlowShop {
     /// Wraps a sequence as a solution, computing its makespan, for starting a
     /// search somewhere other than a random order.
     ///
-    /// Fails if `sequence` is not a permutation of `0..n_jobs`.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if `sequence` is not a permutation of
+    /// `0..n_jobs`.
     ///
     /// # Examples
     ///
@@ -198,6 +207,10 @@ impl FlowShop {
     /// let neh = fs.neh();
     /// assert!(neh.objective <= fs.makespan(&[0, 1, 2]));
     /// ```
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "NEH inserts every job exactly once, so the sequence is a permutation"
+    )]
     pub fn neh(&self) -> FlowShopSolution {
         let mut order: Vec<usize> = (0..self.n_jobs).collect();
         let total = |j: usize| -> u32 {
