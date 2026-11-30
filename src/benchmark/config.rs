@@ -300,6 +300,7 @@ pub enum HeuristicConfig {
         /// Probability that the recreate skips a place. Default: 0.01.
         #[serde(skip_serializing_if = "Option::is_none")]
         blink_rate: Option<f64>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
