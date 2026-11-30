@@ -251,7 +251,7 @@ pub enum HeuristicConfig {
         eta_min: Option<f64>,
         /// Nearest customers an insertion and a move consider. Default: 40.
         #[serde(skip_serializing_if = "Option::is_none")]
-        neighbors: Option<usize>,
+        granularity: Option<usize>,
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },

@@ -666,15 +666,14 @@ impl ConfigurableProblem for Vrp {
                 distance_min,
                 distance_max,
                 eta_min,
-                neighbors,
+                granularity,
                 ..
             } => {
-                type Ails = AdaptiveIteratedLocalSearchForVrp;
-                let gamma = gamma.unwrap_or(Ails::GAMMA);
-                let distance_min = distance_min.unwrap_or(Ails::DISTANCE_MIN);
-                let distance_max = distance_max.unwrap_or(Ails::DISTANCE_MAX);
-                let eta_min = eta_min.unwrap_or(Ails::ETA_MIN);
-                let neighbors = neighbors.unwrap_or(Ails::NEIGHBORS);
+                let gamma = gamma.unwrap_or(30);
+                let distance_min = distance_min.unwrap_or(15.0);
+                let distance_max = distance_max.unwrap_or(30.0);
+                let eta_min = eta_min.unwrap_or(0.01);
+                let granularity = granularity.unwrap_or(40);
                 // The builders assert the same, so a config fails here rather
                 // than panicking in a run.
                 if cond.max_iteration.is_none()
@@ -706,14 +705,14 @@ impl ConfigurableProblem for Vrp {
                         "'eta_min' must be in (0, 1], got {eta_min}"
                     )));
                 }
-                if neighbors == 0 {
-                    return Err(OptError::Config("'neighbors' must be at least 1".into()));
+                if granularity == 0 {
+                    return Err(OptError::Config("'granularity' must be at least 1".into()));
                 }
-                let mut search = Ails::new(cond)
+                let mut search = AdaptiveIteratedLocalSearchForVrp::new(cond)
                     .with_gamma(gamma)
                     .with_distances(distance_min, distance_max)
                     .with_eta_min(eta_min)
-                    .with_neighbors(neighbors);
+                    .with_granularity(granularity);
                 if let Some(iterations) = expected_iterations {
                     search = search.with_expected_iterations(*iterations);
                 }

@@ -927,7 +927,7 @@ mod factory_tests {
             ("gamma = 0", "gamma"),
             ("distance_min = 40.0", "distance_min"),
             ("eta_min = 0.0", "eta_min"),
-            ("neighbors = 0", "neighbors"),
+            ("granularity = 0", "granularity"),
         ] {
             let err = try_build(vrp, &ails(&format!("{body}\n{limited}"))).expect_err(body);
             assert!(err.to_string().contains(field), "{body}: {err}");

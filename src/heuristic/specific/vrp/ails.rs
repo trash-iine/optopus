@@ -79,7 +79,7 @@ struct Operator {
 /// runs of consecutive customers that follow a drawn customer on its route.
 /// The removed customers go back in a random order. Insertion by distance
 /// puts each beside its nearest placed customer, and insertion by cost beside
-/// whichever of its `neighbors` nearest placed customers makes the smallest
+/// whichever of its `granularity` nearest placed customers makes the smallest
 /// detour. Neither looks at capacity.
 ///
 /// The descent that follows is the granular route descent anchored at the
@@ -150,7 +150,7 @@ pub struct AdaptiveIteratedLocalSearch {
     distance_min: f64,
     distance_max: f64,
     eta_min: f64,
-    neighbors: usize,
+    granularity: usize,
     /// The iterations the schedules are laid out over, the stop condition's
     /// limit unless the builder says otherwise. Without one the length is
     /// estimated from the time limit.
@@ -184,27 +184,28 @@ struct Run {
     low_next: f64,
     /// The edges of the reference solution.
     reference: RouteAdjacency,
-    /// When the first iteration started, which a time limit is measured from.
-    begun: std::time::Instant,
+    /// The state's clock when the first iteration ended, from which the
+    /// iterations a time limit leaves room for are estimated.
+    begun_at: f64,
 }
 
 impl AdaptiveIteratedLocalSearch {
     /// Iterations between two adjustments of a removal's degree, and the
     /// window of the two averages, unless [`with_gamma`](Self::with_gamma)
     /// says otherwise.
-    pub const GAMMA: u64 = 30;
+    pub const DEFAULT_GAMMA: u64 = 30;
     /// The distance from the reference a result should end at, at the end
     /// and at the start of the run, unless
     /// [`with_distances`](Self::with_distances) says otherwise.
-    pub const DISTANCE_MIN: f64 = 15.0;
-    pub const DISTANCE_MAX: f64 = 30.0;
+    pub const DEFAULT_DISTANCE_MIN: f64 = 15.0;
+    pub const DEFAULT_DISTANCE_MAX: f64 = 30.0;
     /// What `eta` falls to, unless [`with_eta_min`](Self::with_eta_min) says
     /// otherwise.
-    pub const ETA_MIN: f64 = 0.01;
+    pub const DEFAULT_ETA_MIN: f64 = 0.01;
     /// The nearest customers an insertion by cost and a move of the descent
-    /// consider, unless [`with_neighbors`](Self::with_neighbors) says
+    /// consider, unless [`with_granularity`](Self::with_granularity) says
     /// otherwise.
-    pub const NEIGHBORS: usize = 40;
+    pub const DEFAULT_GRANULARITY: usize = 40;
     /// The nearest customers kept per customer, which bounds a concentric
     /// removal.
     const KEPT: usize = 100;
@@ -214,13 +215,13 @@ impl AdaptiveIteratedLocalSearch {
         Self {
             expected_iterations: stop_condition.max_iteration,
             stop_condition,
-            gamma: Self::GAMMA,
-            distance_min: Self::DISTANCE_MIN,
-            distance_max: Self::DISTANCE_MAX,
-            eta_min: Self::ETA_MIN,
-            neighbors: Self::NEIGHBORS,
+            gamma: Self::DEFAULT_GAMMA,
+            distance_min: Self::DEFAULT_DISTANCE_MIN,
+            distance_max: Self::DEFAULT_DISTANCE_MAX,
+            eta_min: Self::DEFAULT_ETA_MIN,
+            granularity: Self::DEFAULT_GRANULARITY,
             run: None,
-            descent: Self::descent(Self::NEIGHBORS),
+            descent: Self::descent(Self::DEFAULT_GRANULARITY),
             nearest: Vec::new(),
             depot_rank: Vec::new(),
             removed: Vec::new(),
@@ -229,9 +230,9 @@ impl AdaptiveIteratedLocalSearch {
     }
 
     /// The descent of an iteration, run until a pass changes nothing.
-    fn descent(neighbors: usize) -> AnchoredRouteDescent {
+    fn descent(granularity: usize) -> AnchoredRouteDescent {
         AnchoredRouteDescent::new()
-            .with_granularity(neighbors)
+            .with_granularity(granularity)
             .with_max_passes(usize::MAX)
     }
 
@@ -279,11 +280,11 @@ impl AdaptiveIteratedLocalSearch {
     ///
     /// # Panics
     ///
-    /// Panics if `neighbors` is zero.
-    pub fn with_neighbors(mut self, neighbors: usize) -> Self {
-        assert!(neighbors >= 1, "neighbors must be at least 1");
-        self.neighbors = neighbors;
-        self.descent = Self::descent(neighbors);
+    /// Panics if `granularity` is zero.
+    pub fn with_granularity(mut self, granularity: usize) -> Self {
+        assert!(granularity >= 1, "granularity must be at least 1");
+        self.granularity = granularity;
+        self.descent = Self::descent(granularity);
         self
     }
 
@@ -299,22 +300,34 @@ impl AdaptiveIteratedLocalSearch {
         self
     }
 
-    /// Renews the two decay factors of `run` from the number of iterations
-    /// the run is now expected to make.
-    fn renew_decays(&self, state: &SearchState<'_, Vrp>, run: &mut Run) {
-        let total = match (self.expected_iterations, self.stop_condition.max_duration) {
-            (Some(total), _) => total as f64,
+    /// The iterations the run is expected to make, counted from its first,
+    /// or `None` before a time limit has given a rate to go by.
+    ///
+    /// Under a time limit it is the iterations so far over the share of the
+    /// time left after the first iteration that they took.
+    fn expected_total(&self, state: &SearchState<'_, Vrp>, run: &Run) -> Option<f64> {
+        match (self.expected_iterations, self.stop_condition.max_duration) {
+            (Some(total), _) => Some(total as f64),
             (None, Some(limit)) => {
-                let share = run.begun.elapsed().as_secs_f64() / limit.as_secs_f64();
-                if share <= 0.0 {
-                    return;
-                }
-                state.iterations_this_run() as f64 / share
+                let left = limit.as_secs_f64() - run.begun_at;
+                let share = (state.duration().as_secs_f64() - run.begun_at) / left;
+                (left > 0.0 && share > 0.0).then(|| state.iterations_this_run() as f64 / share)
             }
-            (None, None) => return,
-        };
-        if total >= 1.0 {
+            (None, None) => None,
+        }
+    }
+
+    /// Renews the decay of the ideal distance from the iterations the run is
+    /// now expected to make.
+    fn renew_distance_decay(&self, state: &SearchState<'_, Vrp>, run: &mut Run) {
+        if let Some(total) = self.expected_total(state, run).filter(|&t| t >= 1.0) {
             run.distance_decay = (self.distance_min / self.distance_max).powf(1.0 / total);
+        }
+    }
+
+    /// Renews the decay of `eta` the same way.
+    fn renew_eta_decay(&self, state: &SearchState<'_, Vrp>, run: &mut Run) {
+        if let Some(total) = self.expected_total(state, run).filter(|&t| t >= 1.0) {
             run.eta_decay = self.eta_min.powf(1.0 / total);
         }
     }
@@ -328,10 +341,17 @@ impl AdaptiveIteratedLocalSearch {
         self.depot_rank = (0..=n)
             .map(|c| {
                 let to_depot = prob.distance(c, 0);
+                // A list of every other customer, all nearer than the depot,
+                // gives the depot the turn after the last of them.
+                let complete = self.nearest[c].len() + 1 == n;
                 self.nearest[c]
                     .iter()
                     .position(|&o| prob.distance(c, o) >= to_depot)
-                    .unwrap_or(usize::MAX)
+                    .unwrap_or(if complete {
+                        self.nearest[c].len()
+                    } else {
+                        usize::MAX
+                    })
             })
             .collect();
         self.absent = vec![false; n + 1];
@@ -356,9 +376,10 @@ impl AdaptiveIteratedLocalSearch {
             low: f64::INFINITY,
             low_next: f64::INFINITY,
             reference: RouteAdjacency::from_routes(n, &state.solution.routes),
-            begun: std::time::Instant::now(),
+            begun_at: state.duration().as_secs_f64(),
         };
-        self.renew_decays(state, &mut run);
+        self.renew_distance_decay(state, &mut run);
+        self.renew_eta_decay(state, &mut run);
         self.run = Some(run);
         state.iteration += 1;
         state.n_accepted += 1;
@@ -383,10 +404,7 @@ impl AdaptiveIteratedLocalSearch {
                 let count = (degree.ceil() as usize).min(self.nearest[center].len());
                 self.removed
                     .extend_from_slice(&self.nearest[center][..count]);
-                for &c in &self.removed {
-                    self.absent[c] = true;
-                }
-                prob.remove_all(partial, &self.removed);
+                self.take_from(prob, partial, 0);
             }
             Removal::Sequential => {
                 let wanted = (degree as usize).clamp(1, n);
@@ -405,13 +423,19 @@ impl AdaptiveIteratedLocalSearch {
                     let first = self.removed.len();
                     self.removed
                         .extend((1..=take).map(|k| route[(pos + k) % route.len()]));
-                    for &c in &self.removed[first..] {
-                        self.absent[c] = true;
-                    }
-                    prob.remove_all(partial, &self.removed[first..]);
+                    self.take_from(prob, partial, first);
                 }
             }
         }
+    }
+
+    /// Marks absent and takes out of `partial` the customers of
+    /// `self.removed` from `first` on.
+    fn take_from(&mut self, prob: &Vrp, partial: &mut VrpPartial, first: usize) {
+        for &c in &self.removed[first..] {
+            self.absent[c] = true;
+        }
+        prob.remove_all(partial, &self.removed[first..]);
     }
 
     /// Where `c` goes back, as a route and a gap in it.
@@ -464,6 +488,9 @@ impl AdaptiveIteratedLocalSearch {
             let (r, pos) = partial.locate(o);
             consider(&mut best, (cost_at(r, pos + 1), r, pos + 1, pos));
         }
+        if seen < reach && self.depot_rank[c] == self.nearest[c].len() {
+            starts(&mut best);
+        }
         if best.is_none() {
             // Nothing near `c` is placed, so every place is priced.
             starts(&mut best);
@@ -481,21 +508,28 @@ impl AdaptiveIteratedLocalSearch {
         }
     }
 
-    /// One iteration: perturb the reference, descend, adapt and decide.
+    /// Runs one iteration, which perturbs the reference, descends, adapts and
+    /// decides.
     fn step(&mut self, state: &mut SearchState<'_, Vrp>) {
         let prob: &Vrp = state.instance;
         let n = prob.get_n();
-        let max_degree = n.saturating_sub(2).max(1) as f64;
         let mut run = self.run.take().expect("the search has started");
         let which = state.rng.random_range(0..run.operators.len());
         let removal = run.operators[which].removal;
+        // At most every customer but one, and for the concentric removal no
+        // more than the nearest customers it can take.
+        let max_degree = match removal {
+            Removal::Sequential => n.saturating_sub(1),
+            Removal::Concentric => n.saturating_sub(1).min(Self::KEPT),
+        }
+        .max(1) as f64;
         let degree = run.operators[which].degree.clamp(1.0, max_degree);
         // Insertion by distance looks at the nearest placed customer, and
-        // insertion by cost at the `neighbors` nearest.
+        // insertion by cost at the `granularity` nearest.
         let reach = if state.rng.random_bool(0.5) {
             1
         } else {
-            self.neighbors
+            self.granularity
         };
 
         let mut partial = prob.to_partial(&state.solution);
@@ -514,11 +548,20 @@ impl AdaptiveIteratedLocalSearch {
         let distance = adjacency.broken_pairs_from(&run.reference) as f64;
 
         let iteration = state.iterations_this_run();
-        if iteration.is_multiple_of(self.gamma) {
-            self.renew_decays(state, &mut run);
+        // Under a time limit the distance follows the clock at every
+        // iteration and `eta` every `gamma`, as the published search does.
+        if self.expected_iterations.is_none() {
+            self.renew_distance_decay(state, &mut run);
         }
-        run.ideal_distance =
-            (run.ideal_distance * run.distance_decay).clamp(self.distance_min, self.distance_max);
+        if iteration.is_multiple_of(self.gamma) {
+            if self.expected_iterations.is_none() {
+                self.renew_eta_decay(state, &mut run);
+            }
+            run.low = run.low_next;
+            run.low_next = f64::INFINITY;
+        }
+        // The decay is at most one, so the distance only falls.
+        run.ideal_distance = (run.ideal_distance * run.distance_decay).max(self.distance_min);
         run.eta = (run.eta * run.eta_decay).max(self.eta_min);
 
         let op = &mut run.operators[which];
@@ -529,11 +572,7 @@ impl AdaptiveIteratedLocalSearch {
             op.degree = (op.degree / op.reached.value * run.ideal_distance).clamp(1.0, max_degree);
         }
 
-        if iteration.is_multiple_of(self.gamma) {
-            run.low = run.low_next;
-            run.low_next = f64::INFINITY;
-        }
-        // Only an accepted result is turned into a solution.
+        // A feasible result is turned into a solution only when accepted.
         let accepted = if partial.is_feasible() {
             let cost = prob.partial_energy(&partial);
             run.costs.push(cost);
@@ -682,16 +721,15 @@ mod tests {
             .iter()
             .find(|r| r.contains(&search.removed[0]))
             .unwrap();
-        if route.len() >= 3 {
-            let at = route.iter().position(|&c| c == search.removed[0]).unwrap();
-            for (k, &c) in search.removed.iter().enumerate() {
-                assert_eq!(c, route[(at + k) % route.len()]);
-            }
+        assert!(route.len() >= 3, "the route holds the whole run");
+        let at = route.iter().position(|&c| c == search.removed[0]).unwrap();
+        for (k, &c) in search.removed.iter().enumerate() {
+            assert_eq!(c, route[(at + k) % route.len()]);
         }
     }
 
     /// Insertion by distance puts a customer next to its nearest placed
-    /// customer, on the cheaper side.
+    /// customer.
     #[test]
     fn insertion_by_distance_goes_beside_the_nearest_customer() {
         let vrp = rings(60, 25, 10);
@@ -703,21 +741,23 @@ mod tests {
         let (r, place) = search.place(&vrp, &partial, c, 1);
         let route = &partial.routes()[r];
         let nearest = search.nearest[c][0];
-        if search.depot_rank[c] > 0 {
-            let beside = [place.checked_sub(1), Some(place)]
-                .into_iter()
-                .flatten()
-                .filter_map(|p| route.get(p))
-                .any(|&o| o == nearest);
-            assert!(
-                beside,
-                "customer {c} went to {place} of {route:?}, not by {nearest}"
-            );
-        }
+        assert!(
+            search.depot_rank[c] > 0,
+            "a customer is nearer than the depot"
+        );
+        let beside = [place.checked_sub(1), Some(place)]
+            .into_iter()
+            .flatten()
+            .filter_map(|p| route.get(p))
+            .any(|&o| o == nearest);
+        assert!(
+            beside,
+            "customer {c} went to {place} of {route:?}, not by {nearest}"
+        );
     }
 
-    /// The degree of a removal moves toward what makes its results end at
-    /// the ideal distance, and the two schedules reach their ends.
+    /// Every removal is measured and moves its degree off its start, and the
+    /// two schedules reach their ends.
     #[test]
     fn the_schedules_reach_their_ends() {
         let vrp = rings(30, 15, 6);
@@ -725,11 +765,11 @@ mod tests {
         let mut search = AdaptiveIteratedLocalSearch::new(StopCondition::iterations(90));
         search.run(&mut state).unwrap();
         let run = search.run.as_ref().expect("the run started");
-        assert!((run.eta - AdaptiveIteratedLocalSearch::ETA_MIN).abs() < 2e-3);
-        assert!(run.ideal_distance < AdaptiveIteratedLocalSearch::DISTANCE_MIN + 0.2);
+        assert!((run.eta - AdaptiveIteratedLocalSearch::DEFAULT_ETA_MIN).abs() < 2e-3);
+        assert!(run.ideal_distance < AdaptiveIteratedLocalSearch::DEFAULT_DISTANCE_MIN + 0.2);
         for op in &run.operators {
             assert!(op.reached.seen > 0);
-            assert!(op.degree >= 1.0 && op.degree <= 28.0);
+            assert_ne!(op.degree, AdaptiveIteratedLocalSearch::DEFAULT_DISTANCE_MAX);
         }
     }
 
@@ -766,5 +806,23 @@ mod tests {
     fn a_minimum_above_the_maximum_is_rejected() {
         let _ =
             AdaptiveIteratedLocalSearch::new(StopCondition::iterations(1)).with_distances(5.0, 2.0);
+    }
+
+    /// With the depot farther than every other customer and every customer
+    /// in the lists, the depot gets the turn after the last of them.
+    #[test]
+    fn a_far_depot_comes_after_every_customer() {
+        let mut coords = vec![(0.0, 0.0)];
+        let mut demands = vec![0];
+        for i in 0..12 {
+            coords.push((100.0 + (i % 4) as f64, 100.0 + (i / 4) as f64));
+            demands.push(1);
+        }
+        let vrp = Vrp::new("far", coords, demands, 4, 4);
+        let (search, _) = started(&vrp, 3);
+        for c in 1..=12 {
+            assert_eq!(search.nearest[c].len(), 11);
+            assert_eq!(search.depot_rank[c], 11, "customer {c}");
+        }
     }
 }

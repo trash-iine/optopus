@@ -42,6 +42,8 @@ const MAX_SEGMENT: usize = 2;
 #[derive(Debug, Default)]
 pub(crate) struct Descent {
     neighbors: Vec<Vec<usize>>,
+    /// The address of the instance the lists were built for, zero before.
+    built_for: usize,
     sweep: AnchoredSweep,
 }
 
@@ -55,10 +57,14 @@ impl Descent {
     ///
     /// They depend only on the instance, so a caller may hold a `Descent` across
     /// restarts and clears; only a change of instance costs the O(n²) again.
+    /// The instance is told by its address, so another instance of the same
+    /// size gets its own lists.
     pub(crate) fn ensure(&mut self, prob: &Vrp, granularity: usize) {
-        if self.neighbors.len() != prob.get_n() + 1 {
+        let address = std::ptr::from_ref(prob) as usize;
+        if self.built_for != address || self.neighbors.len() != prob.get_n() + 1 {
             self.neighbors = super::build_neighbor_lists(prob, granularity);
             self.sweep.ensure(prob.get_n() + 1);
+            self.built_for = address;
         }
     }
 

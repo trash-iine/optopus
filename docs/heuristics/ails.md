@@ -52,7 +52,7 @@ reference. Each later one is an iteration.
 | Insertion | Puts a customer |
 |---|---|
 | By distance | beside its nearest placed customer |
-| By cost | beside whichever of its `neighbors` nearest placed customers makes the smallest detour |
+| By cost | beside whichever of its `granularity` nearest placed customers makes the smallest detour |
 
 The depot takes its turn among a customer's nearest, standing for the start
 of every route, and "beside" is before or after, whichever detour is smaller.
@@ -71,7 +71,8 @@ is the number of the result's edges the reference does not have. Every
 ideal distance / average distance its results ended at
 ```
 
-and kept between `1` and `n − 2`. A removal whose results fall back onto the
+and kept between `1` and `n − 1`, and for the concentric removal at most the
+100 nearest customers it can take. A removal whose results fall back onto the
 reference removes more the next time, and one whose results land far away
 removes less. The ideal distance falls geometrically from `distance_max` to
 `distance_min` over the run.
@@ -98,13 +99,33 @@ That number is, in this order,
 
 1. the one given to `with_expected_iterations`,
 2. the stop condition's iteration limit,
-3. an estimate from the share of the stop condition's time limit that has
-   passed since the first iteration, renewed every `gamma` iterations. The
-   descent that makes the first reference is not counted, so a long one does
-   not shorten the schedules.
+3. an estimate from the share of the time left after the first iteration
+   that has passed, renewed at every iteration for the ideal distance and
+   every `gamma` iterations for `eta`. The descent that makes the first
+   reference takes part of the time limit, and the schedules are laid over
+   what remains, so they reach their ends when the run stops.
 
 A run with none of the three is an error. A stop on failed updates alone does
 not say how long the run is.
+
+## Differences from the published search
+
+The perturbation, the degree and the acceptance of a feasible result follow
+the published search. The descent does not. The published search has a
+feasibility phase that ranks moves by cost per unit of overload removed, and a
+local search with the moves SHIFT, SWAP, 2-opt, SWAP\* and 2-opt\*. Here one
+descent does both jobs, the granular route descent that
+[Hybrid Genetic Search](hgs.md) also runs, under the problem's penalty. It has
+no SWAP\*.
+
+Under a time limit the published search estimates the run's length from the
+time since its first iteration over the whole limit, so a long first descent
+keeps the schedules from reaching their ends. Here the time since is taken
+over the time left after the first iteration.
+
+With no feasibility phase a result can still break a constraint. Such a
+result stays out of the averages the threshold reads, and replaces the
+reference only when the reference breaks one worse.
 
 ## Constructor
 
@@ -123,7 +144,7 @@ the type.
 | `with_gamma(gamma)` | iterations between two adjustments of a removal's degree, and the window of the two averages | `30` |
 | `with_distances(min, max)` | the ideal distance at the end and at the start of the run | `15.0` / `30.0` |
 | `with_eta_min(eta_min)` | what `eta` falls to | `0.01` |
-| `with_neighbors(neighbors)` | nearest customers an insertion by cost and a move of the descent consider | `40` |
+| `with_granularity(granularity)` | nearest customers an insertion by cost and a move of the descent consider | `40` |
 | `with_expected_iterations(n)` | the length the schedules are laid out over | from the stop condition |
 
 `clear()` puts the schedules back to the start of a run.
@@ -137,7 +158,7 @@ gamma = 30               # optional (default shown)
 distance_min = 15.0      # optional (default shown)
 distance_max = 30.0      # optional (default shown)
 eta_min = 0.01           # optional (default shown)
-neighbors = 40           # optional (default shown)
+granularity = 40         # optional (default shown)
 # expected_iterations = 1000000   # optional, see below
 [heuristics.stop_condition]
 max_duration_secs = 60.0
@@ -147,15 +168,6 @@ max_duration_secs = 60.0
 `max_iteration` nor `max_duration_secs`. Under a time limit the schedules
 follow the clock, so two runs with one seed differ, as any run stopped by time
 does.
-
-## What differs from the published search
-
-The perturbation, the degree and the acceptance follow the published search.
-The descent does not. The published search has a feasibility phase that ranks
-moves by cost per unit of overload removed, and a local search with the moves
-SHIFT, SWAP, 2-opt, SWAP\* and 2-opt\*. Here one descent does both jobs, the
-granular route descent that [Hybrid Genetic Search](hgs.md) also runs, under
-the problem's penalty. It has no SWAP\*.
 
 ## References
 

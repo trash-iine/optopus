@@ -4,7 +4,7 @@
 //! nothing of VRP beyond what [`Ruinable`](crate::trait_defs::Ruinable) asks
 //! any problem, so it generalized into
 //! [`AdaptiveLargeNeighborhoodSearch`](crate::heuristic::AdaptiveLargeNeighborhoodSearch),
-//! and the route machinery both searches read moved to
+//! and the route machinery that it and Hybrid Genetic Search read moved to
 //! [`problem::vrp::ops`](crate::problem::vrp::ops) with the problem whose
 //! routes it measures. What stayed behind is [`alns_for_vrp`], the wiring that
 //! hands that generic search the route descent it needs, the same shape
@@ -12,7 +12,9 @@
 //!
 //! What keeps Hybrid Genetic Search here is the giant-tour recombination, a
 //! decode from a customer permutation into a route partition that no other
-//! problem has.
+//! problem has. What keeps the adaptive iterated local search here is its
+//! perturbation, which walks a route in order from a customer and inserts
+//! beside the nearest customers already placed, both read off the routes.
 
 mod ails;
 mod hgs;
