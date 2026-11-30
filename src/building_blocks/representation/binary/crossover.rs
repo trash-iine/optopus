@@ -142,6 +142,11 @@ impl PathRelinkingCrossover {
     ///
     /// With fewer than two variables to flip there is no solution between the
     /// parents, and `start` is returned.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first error the problem's flip move returns. The flips of
+    /// the built-in binary problems never fail.
     pub fn relink<P>(
         &self,
         prob: &P,
