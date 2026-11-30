@@ -87,10 +87,12 @@ impl SoftmaxBandit {
         self
     }
 
+    /// The number of actions `A`.
     pub fn num_actions(&self) -> usize {
         self.num_actions
     }
 
+    /// The length of a context vector `φ`.
     pub fn dim(&self) -> usize {
         self.dim
     }

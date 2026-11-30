@@ -25,6 +25,7 @@ use crate::trait_defs::{MoveToNeighbor, ProblemTrait, Rankable};
 /// - Aarts, E. and Lenstra, J. K. (eds.) *Local Search in Combinatorial Optimization*.
 ///   Princeton University Press, 2003.
 pub struct LocalSearch<N> {
+    /// When a run stops, if it has not reached a local optimum first.
     pub stop_condition: StopCondition,
     _neighbor: std::marker::PhantomData<N>,
     no_best_move: bool,

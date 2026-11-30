@@ -12,15 +12,23 @@ use crate::error::OptError;
 /// Result of a single heuristic run on a single instance.
 #[derive(Serialize)]
 pub struct SingleRunResult {
+    /// The run's position among the `num_runs` runs of its pair, from 0.
     pub run_index: usize,
+    /// `"success"`, or the reason the run failed, starting with what failed
+    /// (`"error loading instance: …"`, `"initial solution error: …"`, …).
     pub status: String,
+    /// Objective of the best solution, 0 on a failed run.
     pub best_objective: f64,
     /// Whether the best solution meets every constraint of its problem. Absent
     /// on a problem with no constraint a solution can break, and on failed runs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub feasible: Option<bool>,
+    /// The iteration the best solution was found at.
     pub best_iteration: u64,
+    /// Seconds from the start of the run to the best solution, 0 when the
+    /// initial solution was already the best.
     pub time_to_best_secs: f64,
+    /// Seconds the run took. At least `time_to_best_secs`.
     pub total_time_secs: f64,
     /// Objective value of the random initial solution; absent on failed runs.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -53,6 +61,9 @@ pub struct SingleRunResult {
     /// `proven_optimal` is, and absent while the run had bounded nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dual_bound: Option<f64>,
+    /// The best solution, in the problem's index encoding, which
+    /// [`Benchmark::evaluate_solution`](super::Benchmark::evaluate_solution)
+    /// and an instance's `initial_solution` read back. Empty on a failed run.
     pub solution: Vec<usize>,
     /// Anytime trajectory: `(elapsed_secs, objective)` per strict improvement
     /// of the incumbent, monotone in both time and objective.
@@ -62,7 +73,8 @@ pub struct SingleRunResult {
 
 /// Summary statistics across all runs for one (instance, heuristic) combination.
 ///
-/// Only successful runs are included in the statistics.
+/// Only successful runs are included in the statistics. With none, every
+/// statistic is NaN and every optional one absent.
 #[derive(Serialize)]
 pub struct Summary {
     /// Number of successful runs used to compute the statistics.
@@ -72,13 +84,19 @@ pub struct Summary {
     /// run, feasible or not.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub num_feasible_runs: Option<usize>,
+    /// The best `best_objective` of the runs, in the problem's direction.
     pub best_objective: f64,
+    /// The mean `best_objective` of the runs.
     pub avg_objective: f64,
+    /// The worst `best_objective` of the runs, in the problem's direction.
     pub worst_objective: f64,
     /// Population standard deviation of the objective across runs.
     pub std_objective: f64,
+    /// The shortest `time_to_best_secs` of the runs.
     pub best_time_to_best_secs: f64,
+    /// The mean `time_to_best_secs` of the runs.
     pub avg_time_to_best_secs: f64,
+    /// The mean `total_time_secs` of the runs.
     pub avg_total_time_secs: f64,
     /// Average objective value of the random initial solution.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -86,14 +104,17 @@ pub struct Summary {
     /// Average improvement (sign-corrected) from initial to best across runs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub avg_improvement: Option<f64>,
+    /// The mean `n_accepted` of the runs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub avg_n_accepted: Option<f64>,
+    /// The mean `n_rejected` of the runs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub avg_n_rejected: Option<f64>,
     /// Average acceptance rate across runs:
     /// `n_accepted / (n_accepted + n_rejected)`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub avg_acceptance_rate: Option<f64>,
+    /// The mean `n_best_updates` of the runs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub avg_n_best_updates: Option<f64>,
 }
@@ -101,18 +122,26 @@ pub struct Summary {
 /// All runs for one (instance, heuristic) combination.
 #[derive(Serialize)]
 pub struct InstanceHeuristicResult {
+    /// The instance file, one of the files its `[[instances]]` entry matched.
     pub instance_path: String,
+    /// The problem the instance was read as.
     pub problem: crate::benchmark::problems::ProblemKind,
+    /// The heuristic as configured.
     pub heuristic: HeuristicConfig,
+    /// Statistics over the successful runs.
     pub summary: Summary,
+    /// Every run, in `run_index` order.
     pub runs: Vec<SingleRunResult>,
 }
 
 /// Top-level benchmark report written to the output TOML file.
 #[derive(Serialize)]
 pub struct BenchmarkReport {
+    /// Local time the benchmark started, as `YYYYMMDD_HHMMSS`.
     pub timestamp: String,
+    /// The config file the benchmark was read from, as the caller named it.
     pub config_file: String,
+    /// One entry per `(instance, heuristic)` pair.
     pub results: Vec<InstanceHeuristicResult>,
 }
 
@@ -222,6 +251,12 @@ impl BenchmarkReport {
     /// `<out_dir>/<config_stem>_<timestamp>.toml` (stem and timestamp taken
     /// from the report itself), creating the directory if needed.
     /// Returns the path of the written file.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::TomlSer`] if the report does not serialize, and
+    /// [`OptError::FileLoad`] naming the path if the directory cannot be
+    /// created or the file cannot be written.
     pub fn write_to_dir(
         &self,
         out_dir: impl AsRef<std::path::Path>,

@@ -604,6 +604,11 @@ where
     /// recording ([`start_record_tabu`](Self::start_record_tabu)), which it is
     /// not by default. Most searches never read that memory and should not pay
     /// an RNG draw and a store per move to write it.
+    ///
+    /// # Errors
+    ///
+    /// As [`apply_move_only`](Self::apply_move_only), and the best solution is
+    /// not refreshed.
     pub fn apply<Move>(&mut self, neighbor: &Move) -> Result<(), crate::error::OptError>
     where
         Move: MoveToNeighbor<Problem>,
@@ -619,6 +624,12 @@ where
     /// Use this in perturbation phases where moves intentionally diversify and
     /// a best-solution update is deferred until the phase completes. Call
     /// [`update_best`](Self::update_best) once after the phase ends.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of [`MoveToNeighbor::apply_to_solution`]. By then the
+    /// move has been recorded and the iteration counter has advanced, but
+    /// [`n_accepted`](Self::n_accepted) has not.
     pub fn apply_move_only<Move>(&mut self, neighbor: &Move) -> Result<(), crate::error::OptError>
     where
         Move: MoveToNeighbor<Problem>,
@@ -639,9 +650,11 @@ where
 
     /// Picks a uniformly random move from the neighborhood of the current solution.
     ///
+    /// # Errors
+    ///
     /// Returns [`OptError::InvalidState`](crate::error::OptError::InvalidState) when
-    /// the neighborhood is empty; `context` (typically the heuristic name) prefixes
-    /// the error message.
+    /// the neighborhood is empty. `context` (typically the heuristic name)
+    /// prefixes the error message.
     pub fn random_neighbor<N>(&mut self, context: &str) -> Result<N, crate::error::OptError>
     where
         N: MoveToNeighbor<Problem>,

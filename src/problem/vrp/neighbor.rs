@@ -292,9 +292,13 @@ impl MoveToNeighbor<Vrp> for VrpRelocateNeighbor {
 #[tabu(unordered(c1, c2))]
 #[rankable(tolerance = Vrp::TOLERANCE)]
 pub struct VrpSwapNeighbor {
+    /// The first slot.
     pub r1: usize,
+    /// The position in `r1`'s route.
     pub i1: usize,
+    /// The second slot, other than `r1`.
     pub r2: usize,
+    /// The position in `r2`'s route.
     pub i2: usize,
     /// Customer originally at `(r1, i1)`.
     pub c1: usize,
@@ -528,8 +532,11 @@ impl MoveToNeighbor<Vrp> for VrpSwapNeighbor {
 #[tabu(triple(r, p, q))]
 #[rankable(tolerance = Vrp::TOLERANCE)]
 pub struct VrpTwoOptNeighbor {
+    /// The slot whose route is reversed in part.
     pub r: usize,
+    /// The first position of the segment.
     pub p: usize,
+    /// The last position of the segment, after `p`.
     pub q: usize,
     /// Change in the solution's violation, the key it ranks by first.
     #[rankable(minimize)]

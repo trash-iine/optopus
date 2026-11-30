@@ -38,10 +38,14 @@ use crate::problem::vrp::AnchoredRouteDescent;
 /// second place to set them, so a caller who needs one of them writes the pair
 /// out and chains it:
 ///
-/// ```rust,ignore
-/// AdaptiveLargeNeighborhoodSearch::<Vrp>::new(stop_condition, 0.15, 0.9995)
+/// ```rust
+/// # use optopus::heuristic::{AdaptiveLargeNeighborhoodSearch, StopCondition};
+/// # use optopus::problem::Vrp;
+/// # use optopus::problem::vrp::AnchoredRouteDescent;
+/// # let stop_condition = StopCondition::iterations(1_000);
+/// let alns = AdaptiveLargeNeighborhoodSearch::<Vrp>::new(stop_condition, 0.15, 0.9995)
 ///     .with_local_repair(Box::new(AnchoredRouteDescent::new()))
-///     .with_max_removal(20)
+///     .with_max_removal(20);
 /// ```
 ///
 /// # Panics

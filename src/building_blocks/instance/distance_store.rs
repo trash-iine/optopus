@@ -200,8 +200,12 @@ impl DistanceStore {
     }
 
     /// A matrix given directly, so the store has no coordinates.
-    /// `matrix[i][j]` is the distance between nodes `i` and `j`. Returns an
-    /// error unless the matrix is square.
+    /// `matrix[i][j]` is the distance between nodes `i` and `j`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless the matrix is square, naming
+    /// the first row of the wrong length.
     pub fn from_matrix(matrix: Vec<Vec<f64>>) -> Result<Self, OptError> {
         let n = matrix.len();
         let mut flat = Vec::with_capacity(n * n);
@@ -323,6 +327,10 @@ impl DistanceStore {
     /// by node index. A nearest-neighbour store that already holds at least
     /// `k` neighbours per node answers from its rows, any other store costs
     /// O(n² log n).
+    ///
+    /// # Panics
+    ///
+    /// Panics if the distances have to be sorted and one of them is NaN.
     pub fn nearest_neighbors(&self, k: usize) -> Vec<Vec<usize>> {
         let n = self.n;
         let k = k.min(n.saturating_sub(1));

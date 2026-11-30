@@ -17,7 +17,9 @@ use crate::trait_defs::{Evaluate, MoveToNeighbor, ProblemTrait};
 /// Burke, E. K., & Bykov, Y. (2017). The late acceptance hill-climbing heuristic.
 /// European Journal of Operational Research, 258(1), 70–78.
 pub struct LateAcceptanceHillClimbing<N> {
+    /// When a run of this heuristic stops.
     pub stop_condition: StopCondition,
+    /// How many iterations back a move is compared.
     pub history_length: usize,
     _neighbor: std::marker::PhantomData<N>,
     /// Circular buffer of "higher-is-better" scores, filled on the first

@@ -136,8 +136,11 @@ impl Tsp {
     /// Creates an instance from a distance matrix given directly, so it has
     /// no coordinates. `matrix[i][j]` is the distance between cities `i` and
     /// `j` and is expected to be symmetric, since the 2-opt gains price a
-    /// segment reversal from the four exchanged edges alone. Returns an
-    /// error unless the matrix is square.
+    /// segment reversal from the four exchanged edges alone.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] unless the matrix is square.
     pub fn from_distance_matrix(name: String, matrix: Vec<Vec<f64>>) -> Result<Self, OptError> {
         Ok(Self::from_store(name, DistanceStore::from_matrix(matrix)?))
     }
@@ -155,6 +158,13 @@ impl Tsp {
     /// Files with at most [`Tsp::DIST_MATRIX_MAX_N`] cities get the full
     /// distance matrix, larger ones keep
     /// [`Tsp::NEAREST_NEIGHBORS_ABOVE_CAP`] neighbours per city.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] if the file cannot be read, if
+    /// `DIMENSION` or `EDGE_WEIGHT_TYPE` is missing or does not parse, if the
+    /// edge weight type is not one of `EUC_2D`, `CEIL_2D`, `ATT` and `GEO`, or
+    /// if the coordinate section ends early or does not parse.
     pub fn load_file(path: impl AsRef<std::path::Path>) -> Result<Self, crate::error::OptError> {
         use crate::building_blocks::instance::InstanceLines;
 
@@ -349,8 +359,11 @@ impl Tsp {
 
     /// Calculates the total length of a tour.
     ///
-    /// Returns an error if the tour length does not match the number of cities,
-    /// if a city is out of range, or if any city appears more than once.
+    /// # Errors
+    ///
+    /// Returns [`OptError::InvalidState`] if the tour length does not match the
+    /// number of cities, if a city is out of range, or if any city appears more
+    /// than once.
     pub fn calculate_tour_length(&self, tour: &TspTour) -> Result<f64, OptError> {
         let n = self.get_n();
         if n != tour.len() {
@@ -413,7 +426,7 @@ mod tsp_coord_tests {
         path
     }
 
-    /// 4-city rectangular EUC_2D fixture: (0,0), (1,0), (1,2), (0,2).
+    /// 4-city rectangular `EUC_2D` fixture: (0,0), (1,0), (1,2), (0,2).
     /// distance(0,1)=1, distance(1,2)=2; tour [0,1,2,3] length = 6.
     fn make_test_tsp_file() -> std::path::PathBuf {
         write_tmp(

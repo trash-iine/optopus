@@ -124,6 +124,12 @@ pub fn binary_node<P: FixVariables>(prob: &P, ranges: &IntVars) -> BinaryFixing<
 
 /// [`BranchSpace::solution_with`](crate::trait_defs::BranchSpace::solution_with)
 /// of a binary problem.
+///
+/// # Panics
+///
+/// Panics if [`BinaryProblem::solution_from_assignment`] rejects `values`,
+/// that is if it does not cover every variable or is longer than a solution.
+/// Branch and bound always hands over one value per variable.
 pub fn binary_solution_with<P: BinaryProblem>(prob: &P, values: Vec<i64>) -> P::Solution {
     let values: Vec<bool> = values.into_iter().map(|v| v != 0).collect();
     prob.solution_from_assignment(&values)

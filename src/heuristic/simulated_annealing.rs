@@ -24,8 +24,11 @@ use crate::building_blocks::search::metropolis_accept;
 ///   Simulation Algorithm." *Journal of Optimization Theory and Applications*, 45(1), 41-51, 1985.
 ///   [DOI](https://doi.org/10.1007/BF00940812)
 pub struct SimulatedAnnealing<N> {
+    /// When a run of this heuristic stops.
     pub stop_condition: StopCondition,
+    /// The temperature `T` a run starts from.
     pub initial_temperature: f64,
+    /// Multiplied into `T` after every iteration.
     pub cooling_rate: f64,
     _neighbor: std::marker::PhantomData<N>,
     current_temperature: f64,
@@ -88,10 +91,15 @@ where
 ///
 /// This creates a sawtooth temperature profile that helps escape local optima.
 pub struct BangBangSimulatedAnnealing<N> {
+    /// When a run of this heuristic stops.
     pub stop_condition: StopCondition,
+    /// The temperature `T` a run starts from, cooling first.
     pub initial_temperature: f64,
+    /// Multiplied into `T` while cooling, divided out while reheating.
     pub cooling_rate: f64,
+    /// The temperature below which cooling turns to reheating.
     pub min_wave_threshold: f64,
+    /// The temperature above which reheating turns to cooling.
     pub max_wave_threshold: f64,
     _neighbor: std::marker::PhantomData<N>,
     current_temperature: f64,
@@ -99,6 +107,8 @@ pub struct BangBangSimulatedAnnealing<N> {
 }
 
 impl<N> BangBangSimulatedAnnealing<N> {
+    /// Create a new [`BangBangSimulatedAnnealing`] with the given stopping
+    /// condition, starting temperature, cooling rate and the two thresholds.
     pub fn new(
         stop_condition: StopCondition,
         initial_temperature: f64,
