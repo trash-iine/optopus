@@ -82,6 +82,8 @@ and `uncovered_edges` is the constraint-violation count.
 - `VertexCoverUniformCrossover`, per-vertex random parent selection.
 - `VertexCover` implements `SubProblemExtractable`: vertices that agree in
   both parents are fixed; the remaining vertices form a sub-instance.
+- `PathRelinkingCrossover`, the best solution on a path of flips between the
+  parents ([details](../heuristics/genetic_algorithm.md#pathrelinkingcrossover)).
 
 ## File format
 

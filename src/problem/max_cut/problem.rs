@@ -62,11 +62,10 @@ pub struct MaxCut {
 /// // sol.x[i], which side vertex i is on
 /// // sol.gain[i], how much flipping vertex i would change the objective
 /// ```
-#[derive(Debug, Clone, Rankable, Evaluate, Distance)]
+#[derive(Debug, Clone, Rankable, Evaluate)]
 pub struct MaxCutSolution {
     /// The cut assignment for each vertex: `x[i]` is the side of vertex `i`.
     /// Sized to `max_vertex_id + 1`; only indices in `MaxCut::graph.vertices` are meaningful.
-    #[distance(hamming)]
     pub x: Vec<bool>,
     /// The gain of flipping each vertex: `gain[i]` = change in cut weight when flipping `i`.
     /// Sized to `max_vertex_id + 1`.
@@ -74,6 +73,20 @@ pub struct MaxCutSolution {
     /// The total weight of edges crossing the cut.
     #[objective(maximize)]
     pub objective: f32,
+}
+
+/// The vertices on which two cuts differ, counted up to swapping the sides.
+///
+/// A cut and its complement are the same cut, so the distance is the smaller
+/// of the Hamming distance between the assignments and the Hamming distance
+/// to the other's complement. An index of `x` that is no vertex of the graph
+/// is false in every solution, so it counts as differing from the complement,
+/// and a cut and its exact complement are that many indices apart.
+impl Distance for MaxCutSolution {
+    fn distance(&self, other: &Self) -> usize {
+        let differ = self.x.iter().zip(&other.x).filter(|(a, b)| a != b).count();
+        differ.min(self.x.len() - differ)
+    }
 }
 
 impl MaxCutSolution {

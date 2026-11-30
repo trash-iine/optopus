@@ -75,6 +75,8 @@ fit in 32 bits. Scale large weights down before building the QUBO.
 - `Qubo` implements `SubProblemExtractable`. Variables that agree in both
   parents are fixed; their contributions are folded into the linear terms of
   the sub-QUBO so the sub-problem stays self-contained.
+- `PathRelinkingCrossover`, the best solution on a path of flips between the
+  parents ([details](../heuristics/genetic_algorithm.md#pathrelinkingcrossover)).
 
 ## File format
 

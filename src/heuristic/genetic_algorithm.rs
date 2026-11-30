@@ -528,12 +528,13 @@ mod tests {
     #[test]
     fn distant_top_k_of_one_picks_the_furthest_member() {
         let mc = triangle_plus_tail();
-        // Hamming distances chosen so each member has a unique furthest peer.
+        // Distances chosen so each member has a unique furthest peer, a cut
+        // and its complement being one cut.
         let assignments = [
             vec![false, false, false, false, false, false],
             vec![true, false, false, false, false, false],
+            vec![true, true, true, false, false, false],
             vec![true, true, false, false, false, false],
-            vec![true, true, true, true, true, true],
         ];
 
         let mut ga = GeneticAlgorithm::new(

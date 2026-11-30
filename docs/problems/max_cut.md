@@ -57,11 +57,17 @@ represents the partition from the definition above.
 
 ## Crossover
 
-- `MaxCutUniformCrossover`, per-vertex random parent selection.
+- `MaxCutUniformCrossover`, per-vertex random parent selection, taken over
+  the second parent or its complement, whichever is nearer. A cut and its
+  complement are one cut, and the distance between two solutions counts them
+  as one.
 - `MaxCut` also implements `SubProblemExtractable`, so `SubProblemBasedCrossover`
   works: vertices that agree in both parents are fixed; the disagreeing
   vertices form the sub-MaxCut instance whose edges include bias terms toward
   the fixed neighborhood.
+- `PathRelinkingCrossover`, the best solution on a path of flips between the
+  parents, toward the second parent or its complement, whichever is nearer
+  ([details](../heuristics/genetic_algorithm.md#pathrelinkingcrossover)).
 
 ## File format
 
