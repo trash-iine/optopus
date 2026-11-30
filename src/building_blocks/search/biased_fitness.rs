@@ -139,20 +139,24 @@ impl<T> BiasedFitnessPopulation<T> {
         self.n_closest
     }
 
+    /// The number of members.
     pub fn len(&self) -> usize {
         self.members.len()
     }
 
+    /// Whether there are no members.
     pub fn is_empty(&self) -> bool {
         self.members.is_empty()
     }
 
+    /// Removes every member, with its fitness and cached distances.
     pub fn clear(&mut self) {
         self.members.clear();
         self.fitness.clear();
         self.distances.clear();
     }
 
+    /// The members, in the order the distance cache indexes them.
     pub fn members(&self) -> &[T] {
         &self.members
     }
@@ -230,6 +234,10 @@ impl<T> BiasedFitnessPopulation<T> {
     ///
     /// The cached distance matrix is masked as members are removed, so a trim
     /// costs O(N² log N) per eviction and measures no distances at all.
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "a survivor exists while more than `target` members are alive"
+    )]
     pub fn trim_to(&mut self, target: usize) {
         if self.members.len() <= target {
             return;

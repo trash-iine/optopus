@@ -1,6 +1,6 @@
 //! Beam Search example.
 //!
-//! Applies BeamSearch (two beam widths) and LocalSearch to the same MaxCut
+//! Applies `BeamSearch` (two beam widths) and `LocalSearch` to the same MaxCut
 //! instance and compares the results.
 //!
 //! Run with:

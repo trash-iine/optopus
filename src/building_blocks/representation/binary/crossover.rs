@@ -13,6 +13,11 @@ use crate::trait_defs::{BinaryProblem, MoveToNeighbor};
 /// consistent.
 ///
 /// The per-problem `*UniformCrossover` operators all delegate to this function.
+///
+/// # Errors
+///
+/// Returns the first error the problem's flip move returns. The flips of the
+/// built-in binary problems never fail.
 pub fn uniform_binary_crossover<P: BinaryProblem>(
     prob: &P,
     sol1: &P::Solution,
@@ -37,6 +42,10 @@ pub fn uniform_binary_crossover<P: BinaryProblem>(
 /// absent from `sub_indices` inherit `sol1`. Because the flips go through the
 /// problem's flip move, the lifted solution's cached `gain` and objective stay
 /// consistent.
+#[allow(
+    clippy::missing_panics_doc,
+    reason = "the flip `expect`s an index taken from the solutions themselves"
+)]
 pub fn lift_binary_solution<P: BinaryProblem>(
     prob: &P,
     sol1: &P::Solution,
@@ -61,6 +70,10 @@ pub fn lift_binary_solution<P: BinaryProblem>(
 /// Shared body for `SubProblemExtractable::lift_solution` when the sub-problem
 /// re-indexes the free variables compactly (MaxSAT): the k-th
 /// disagreeing variable of the parents corresponds to variable `k` of `sub_sol`.
+#[allow(
+    clippy::missing_panics_doc,
+    reason = "the flip `expect`s an index taken from the solutions themselves"
+)]
 pub fn lift_compact_binary_solution<P: BinaryProblem>(
     prob: &P,
     sol1: &P::Solution,

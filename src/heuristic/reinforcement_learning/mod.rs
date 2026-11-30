@@ -6,26 +6,38 @@
 //!
 //! # Example
 //!
-//! ```rust,ignore
+//! ```rust
 //! use optopus::prelude::*;
 //!
+//! // K4 with unit weights, whose maximum cut is 4.
+//! let mc = MaxCut::new(Graph::from_edges([
+//!     (0, 1, 1.0), (0, 2, 1.0), (0, 3, 1.0),
+//!     (1, 2, 1.0), (1, 3, 1.0), (2, 3, 1.0),
+//! ]));
+//! let mut state = SearchState::new_with_seed(&mc, 7);
+//!
 //! let rl = ReinforcementLearningSearch::<MaxCutFlipNeighbor>::new(
-//!     StopCondition::failed_updates(1000),
+//!     StopCondition::failed_updates(100),
 //!     0.01,   // learning_rate
 //!     1.0,    // softmax_temperature
 //!     RewardShaping::Normalized,
 //!     Some(64), // max_candidates: sample 64 moves per step instead of all
 //! );
 //! // Wrap in Restart for multi-episode learning
-//! let solver = Restart::new(
-//!     StopCondition::iterations(1_000_000),
+//! let mut solver = Restart::new(
+//!     StopCondition::iterations(10_000),
 //!     Box::new(rl),
-//!     StopCondition::failed_updates(10_000),
+//!     StopCondition::failed_updates(1_000),
 //! );
+//! solver.run(&mut state)?;
+//! assert_eq!(state.best_solution.objective, 4.0);
+//! # Ok::<(), optopus::error::OptError>(())
 //! ```
 
 pub mod bandit;
+/// The move and state features the policy scores moves by.
 pub mod feature;
+/// The linear policy over those features.
 pub mod policy;
 
 use feature::{EPSILON, NUM_FEATURES, StepStatsAccumulator, extract_features};
@@ -64,14 +76,20 @@ pub enum RewardShaping {
 ///   Connectionist Reinforcement Learning." Machine Learning, 8(3-4), 229-256, 1992.
 ///   [DOI](https://doi.org/10.1007/BF00992696)
 pub struct ReinforcementLearningSearch<N> {
+    /// When a run stops. Its `max_iteration`, or 1,000,000 without one, is
+    /// also the budget the `progress` and `stagnation` features are scaled by.
     pub stop_condition: StopCondition,
+    /// The learned policy, kept across runs.
     pub policy: LinearPolicy,
+    /// Step size of the REINFORCE update. 0 freezes the policy.
     pub learning_rate: f64,
+    /// Softmax temperature over the move scores. Must be positive.
     pub softmax_temperature: f64,
+    /// How a step's reward is computed.
     pub reward_shaping: RewardShaping,
     /// When set, each step reservoir-samples this many moves from the lazy
     /// neighborhood iterator before evaluating them, so per-step evaluation
-    /// and feature cost is O(max_candidates) instead of O(neighborhood).
+    /// and feature cost is `O(max_candidates)` instead of O(neighborhood).
     /// Step statistics (and therefore the neighborhood-level features) are
     /// computed over the sample only.
     pub max_candidates: Option<usize>,
@@ -128,6 +146,8 @@ impl<N> ReinforcementLearningSearch<N> {
         }
     }
 
+    /// Builder-style: starts from these policy weights, a policy trained
+    /// earlier for one, instead of the uniform zero policy.
     pub fn with_policy_weights(mut self, weights: [f64; NUM_FEATURES]) -> Self {
         self.policy = LinearPolicy::with_weights(weights);
         self

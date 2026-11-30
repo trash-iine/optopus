@@ -21,7 +21,11 @@ pub struct InstanceLines {
 }
 
 impl InstanceLines {
-    /// Opens `path`. Open failures are reported as `FileLoad` at line 0.
+    /// Opens `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] at line 0 if the file cannot be opened.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, OptError> {
         let path_display = path.as_ref().display().to_string();
         let file = File::open(path.as_ref()).map_err(|e| OptError::FileLoad {
@@ -57,6 +61,11 @@ impl InstanceLines {
     }
 
     /// Returns the next line (advancing the line counter), or `None` at EOF.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] at that line if it cannot be read, as
+    /// when it is not valid UTF-8.
     pub fn next_line(&mut self) -> Result<Option<String>, OptError> {
         self.line_num += 1;
         match self.lines.next() {
@@ -67,6 +76,10 @@ impl InstanceLines {
     }
 
     /// Returns the next line whose content is not blank, or `None` at EOF.
+    ///
+    /// # Errors
+    ///
+    /// As [`next_line`](Self::next_line).
     pub fn next_data_line(&mut self) -> Result<Option<String>, OptError> {
         while let Some(line) = self.next_line()? {
             if !line.trim().is_empty() {
@@ -78,6 +91,11 @@ impl InstanceLines {
 
     /// Parses the next whitespace token from `tokens` as `T`.
     /// `what` names the token in the error message.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] at the current line if `tokens` has no
+    /// token left or the token does not parse as `T`.
     pub fn parse_next<'s, T>(
         &self,
         tokens: &mut impl Iterator<Item = &'s str>,
@@ -99,6 +117,10 @@ impl InstanceLines {
 impl InstanceLines {
     /// Reads the rest of the file as whitespace tokens, each with its line,
     /// for formats that wrap a row over lines as they please.
+    ///
+    /// # Errors
+    ///
+    /// As [`next_line`](Self::next_line), for any line of the rest of the file.
     pub fn into_tokens(mut self) -> Result<InstanceTokens, OptError> {
         let mut tokens = Vec::new();
         while let Some(line) = self.next_line()? {
@@ -122,6 +144,11 @@ pub struct InstanceTokens {
 
 impl InstanceTokens {
     /// Parses the next token as `T`. `what` names it in the error message.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] at line 0 if no token is left, and at the
+    /// token's line if it does not parse as `T`.
     pub fn next<T>(&mut self, what: &str) -> Result<T, OptError>
     where
         T: std::str::FromStr,
@@ -137,7 +164,11 @@ impl InstanceTokens {
         })
     }
 
-    /// Fails on any token left over, naming its line.
+    /// Checks that no token is left over.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OptError::FileLoad`] at the line of the first token left over.
     pub fn expect_end(&mut self) -> Result<(), OptError> {
         match self.tokens.next() {
             None => Ok(()),

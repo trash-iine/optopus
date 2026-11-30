@@ -45,6 +45,7 @@ impl AnchoredSweep {
     /// The nearest handful is where a displaced vertex actually lands.
     pub const DEFAULT_RING: usize = 5;
 
+    /// A descent with the [`DEFAULT_RING`](Self::DEFAULT_RING).
     pub fn new() -> Self {
         Self::default()
     }

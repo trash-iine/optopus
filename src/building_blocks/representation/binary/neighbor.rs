@@ -10,6 +10,11 @@ use crate::trait_defs::{BinaryProblem, MoveToNeighbor};
 /// The second flip reads the gain cached after the first, so the interaction
 /// term between the two variables is accounted for. The per-problem
 /// `*SwapNeighbor::apply_to_solution` impls delegate to this function.
+///
+/// # Errors
+///
+/// Returns the first error either flip returns. The flips of the built-in
+/// binary problems never fail.
 pub fn apply_swap_as_two_flips<P: BinaryProblem>(
     prob: &P,
     sol: &mut P::Solution,

@@ -86,7 +86,10 @@ macro_rules! problems {
         /// closure, and have no instance file format for the benchmark runner to load.
         #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
         pub enum ProblemKind {
-            $($kind,)+
+            $(
+                #[doc = concat!("An instance of [`", stringify!($ty), "`].")]
+                $kind,
+            )+
         }
 
         impl ProblemKind {
@@ -208,8 +211,12 @@ fn unknown_crossover<P: Registered>(kind: &str, names: &[&str]) -> OptError {
 pub trait BenchmarkProblem: ProblemTrait + Sized {
     /// The solution `indices` stands for, the inverse of
     /// [`BenchmarkSolution::encode_as_indices`], so a report's `solution` can
-    /// start a run or be scored again. Indices that do not make a solution of
-    /// this instance are an [`OptError::Config`] saying why.
+    /// start a run or be scored again.
+    ///
+    /// # Errors
+    ///
+    /// Indices that do not make a solution of this instance are an
+    /// [`OptError::Config`] saying why.
     fn decode_indices(&self, indices: &[usize]) -> Result<Self::Solution, OptError>;
 }
 
@@ -251,6 +258,9 @@ pub trait BenchmarkSolution: Clone + Evaluate {
     fn best_objective_f64(&self) -> f64 {
         self.evaluate().raw()
     }
+    /// The solution in the encoding a report's `solution` uses, the inverse of
+    /// [`BenchmarkProblem::decode_indices`]. The benchmarking guide's table
+    /// gives the encoding of each problem.
     fn encode_as_indices(&self) -> Vec<usize>;
     /// Whether the solution meets every constraint of its problem, read into
     /// the report. `None`, the default, for a problem with no constraint a

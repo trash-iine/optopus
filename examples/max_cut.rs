@@ -1,6 +1,6 @@
 //! Max Cut example.
 //!
-//! Applies LocalSearch and TabuSearch to the same problem instance and
+//! Applies `LocalSearch` and `TabuSearch` to the same problem instance and
 //! compares the results.
 //!
 //! Run with:

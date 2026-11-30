@@ -30,6 +30,7 @@ use crate::trait_defs::{ProblemTrait, Rankable};
 /// 5. If the result improves the incumbent, keep it and reset `k = 0`;
 ///    otherwise restore the incumbent and advance `k` (with wrap-around).
 pub struct VariableNeighborhoodSearch<Problem: ProblemTrait> {
+    /// The overall budget, checked between the runs of the inner heuristics.
     pub stop_condition: super::StopCondition,
     /// Local-search phase (e.g. `LocalSearch` or `TabuSearch`).
     pub search: Box<dyn Heuristic<Problem>>,

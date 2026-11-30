@@ -86,7 +86,8 @@ i j v
 ```
 
 - `N` (variable count, `M`) number of entries.
-- Indices are 1-indexed; converted to 0-indexed internally.
+- Indices are 1-indexed; converted to 0-indexed internally. An index above `N`
+  is an error.
 - `i == j` lines store the linear (diagonal) coefficient.
 - Duplicate entries follow `set_q` semantics: the last write wins.
 
