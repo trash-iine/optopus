@@ -298,6 +298,7 @@ pub enum HeuristicConfig {
         /// Nearest customers an insertion and a move consider. Default: 40.
         #[serde(skip_serializing_if = "Option::is_none")]
         granularity: Option<usize>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },

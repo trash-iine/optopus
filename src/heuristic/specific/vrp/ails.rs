@@ -194,10 +194,12 @@ impl AdaptiveIteratedLocalSearch {
     /// window of the two averages, unless [`with_gamma`](Self::with_gamma)
     /// says otherwise.
     pub const DEFAULT_GAMMA: u64 = 30;
-    /// The distance from the reference a result should end at, at the end
-    /// and at the start of the run, unless
-    /// [`with_distances`](Self::with_distances) says otherwise.
+    /// The distance from the reference a result should end at, at the end of
+    /// the run, unless [`with_distances`](Self::with_distances) says
+    /// otherwise.
     pub const DEFAULT_DISTANCE_MIN: f64 = 15.0;
+    /// The distance from the reference a result should end at, at the start
+    /// of the run.
     pub const DEFAULT_DISTANCE_MAX: f64 = 30.0;
     /// What `eta` falls to, unless [`with_eta_min`](Self::with_eta_min) says
     /// otherwise.
