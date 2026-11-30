@@ -1,0 +1,5 @@
+# Problem and algorithm names the prose uses as words, the way it uses TSP or QUBO.
+doc-valid-idents = [
+    "MaxCut", "MaxSAT", "VertexCover", "GraphColoring", "FlowShop", "JobShop", "BinPacking",
+    "WalkSAT", "TabuCol", "SipHash", "..",
+]

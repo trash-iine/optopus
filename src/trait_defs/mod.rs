@@ -1,10 +1,10 @@
-//! Core library traits shared across the Problem, Heuristic, and SearchState layers.
+//! Core library traits shared across the Problem, Heuristic, and `SearchState` layers.
 //!
 //! These traits form the common vocabulary that lets any heuristic work with any
 //! problem. A custom problem implements [`ProblemTrait`] (plus [`Evaluate`] on
 //! its solution and on each of its moves, and [`MoveToNeighbor`] for the moves);
-//! optional capabilities such as [`EnabledTabu`] (TabuSearch), [`Crossover`] /
-//! [`SubProblemExtractable`] / [`Distance`] (GeneticAlgorithm) unlock additional
+//! optional capabilities such as [`EnabledTabu`] (`TabuSearch`), [`Crossover`] /
+//! [`SubProblemExtractable`] / [`Distance`] (`GeneticAlgorithm`) unlock additional
 //! heuristics. [`Rankable`] is the order every heuristic compares by, and
 //! `#[derive(Rankable)]` writes it, from [`Evaluate`] where the order is the
 //! objective and from named keys where it is not.

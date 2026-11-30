@@ -77,10 +77,21 @@ pub trait Heuristic<Problem: ProblemTrait> {
     }
 
     /// Perform one iteration of the heuristic and update the search state accordingly.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the iteration cannot be carried out, such as an
+    /// [`OptError::InvalidState`] for an empty neighborhood, or the error of a
+    /// move or a sub-heuristic that failed.
     fn run_once<'a>(&mut self, state: &mut SearchState<'a, Problem>) -> Result<(), OptError>;
 
     /// Run the heuristic until the stopping condition is met.
     /// This method calls [`Heuristic::clear`] at the beginning and then repeatedly calls [`Heuristic::run_once`] until [`Heuristic::is_done`] returns true.
+    ///
+    /// # Errors
+    ///
+    /// Returns the first error [`Heuristic::run_once`] returns, and stops
+    /// there.
     fn run<'a>(&mut self, state: &mut SearchState<'a, Problem>) -> Result<(), OptError> {
         self.clear();
         tracing::debug!("Heuristic run started");

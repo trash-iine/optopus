@@ -13,12 +13,17 @@ use crate::heuristic::StopCondition;
 /// Stop condition as expressed in a config file (duration in seconds instead of `Duration`).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct StopConditionConfig {
+    /// Maximum number of iterations to run the heuristic.
     pub max_iteration: Option<u64>,
+    /// Maximum wall-clock time to run the heuristic, in seconds.
     pub max_duration_secs: Option<f64>,
+    /// Maximum number of iterations without improvement to run the heuristic.
     pub max_failed_update: Option<u64>,
 }
 
 impl StopConditionConfig {
+    /// The [`StopCondition`] this stands for, the seconds read as a
+    /// [`Duration`](std::time::Duration).
     pub fn to_stop_condition(&self) -> StopCondition {
         StopCondition::new(
             self.max_iteration,
@@ -32,9 +37,13 @@ impl StopConditionConfig {
 /// Neighborhood move type used in config files.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum NeighborKind {
+    /// Changes one variable, a bit or, on GraphColoring, a vertex's color.
     Flip,
+    /// Exchanges two elements, values, positions or items.
     Swap,
+    /// Reverses a segment of a tour or a route.
     TwoOpt,
+    /// Moves one element to another position, bin or route.
     Relocate,
 }
 
@@ -58,36 +67,56 @@ pub enum NeighborKind {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind")]
 pub enum HeuristicConfig {
+    /// Best-improvement descent to the first local optimum. Its
+    /// `max_failed_update` is forced to 1, so it stops there.
     LocalSearch {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
+    /// Takes the best non-tabu move each iteration, a tabu one only when it
+    /// beats the best solution.
     TabuSearch {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
         /// Tabu tenure range `(min, max)` in iterations.
         tabu_tenure: (u64, u64),
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
+    /// Simulated annealing with geometric cooling.
     SimulatedAnnealing {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
+        /// Starting temperature `T`.
         initial_temperature: f64,
+        /// Multiplied into `T` after every step.
         cooling_rate: f64,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
+    /// Accepts a random move no worse than the objective `history_length`
+    /// iterations ago.
     LateAcceptanceHillClimbing {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
+        /// How far back the acceptance compares. Must be >= 1.
         history_length: usize,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// Keeps the best `beam_width` candidates of every expanded neighborhood.
     BeamSearch {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
         /// Number of candidates kept per step. Must be >= 1.
         beam_width: usize,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -95,12 +124,15 @@ pub enum HeuristicConfig {
     /// perturbation step inside a meta-heuristic. Always give it a
     /// `stop_condition` (e.g. `max_iteration`), an empty one never terminates.
     RandomWalk {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// REINFORCE policy-gradient move selection.
     ReinforcementLearningSearch {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
         /// Learning rate (0.0 = evaluation mode). Default: 0.01.
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -112,7 +144,7 @@ pub enum HeuristicConfig {
         /// Softmax temperature. Default: 1.0.
         #[serde(skip_serializing_if = "Option::is_none")]
         softmax_temperature: Option<f64>,
-        /// Reward shaping strategy: "Raw", "Normalized" (default), "BestImprovement".
+        /// Reward shaping strategy: `"Raw"`, `"Normalized"` (default), `"BestImprovement"`.
         #[serde(skip_serializing_if = "Option::is_none")]
         reward_shaping: Option<String>,
         /// Pre-trained policy weights (`NUM_FEATURES` = 21 elements).
@@ -121,6 +153,7 @@ pub enum HeuristicConfig {
         /// Max candidate moves sampled (before evaluation) per step.
         #[serde(skip_serializing_if = "Option::is_none")]
         max_candidates: Option<usize>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -131,16 +164,22 @@ pub enum HeuristicConfig {
         /// range written in the paper's terms is doubled here, `[3, |V|/10]`
         /// becomes `[6, |V|/5]`.
         tabu_tenure: (u64, u64),
+        /// Period of the `omega` counter before it resets.
         t: u64,
+        /// Initial perturbation length.
         l0: u64,
+        /// Minimum probability of a directed perturbation.
         p0: f64,
+        /// Fraction of directed perturbations that flip rather than swap.
         q: f64,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// Population Annealing Monte Carlo. Runs on any problem whose solution
     /// implements `Evaluate`.
     PopulationAnnealing {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
         /// Number of replicas `R` (>= 2).
         population_size: usize,
@@ -161,11 +200,13 @@ pub enum HeuristicConfig {
         /// neighborhood, counted once per episode.
         #[serde(skip_serializing_if = "Option::is_none")]
         sweep_length: Option<usize>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// Parallel tempering (replica exchange) over any problem's `neighbor`.
     ParallelTempering {
+        /// The move it searches with. The valid values depend on the problem.
         neighbor: NeighborKind,
         /// Number of replicas on the temperature ladder (>= 2).
         num_replicas: usize,
@@ -182,6 +223,7 @@ pub enum HeuristicConfig {
         /// neighborhood, counted once per episode.
         #[serde(skip_serializing_if = "Option::is_none")]
         sweep_length: Option<usize>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -193,6 +235,7 @@ pub enum HeuristicConfig {
         /// Max LK move depth. Default: 5.
         #[serde(skip_serializing_if = "Option::is_none")]
         max_depth: Option<usize>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -204,6 +247,7 @@ pub enum HeuristicConfig {
         /// Geometric cooling factor applied per iteration. Default: 0.9995.
         #[serde(skip_serializing_if = "Option::is_none")]
         cooling_rate: Option<f64>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -215,6 +259,7 @@ pub enum HeuristicConfig {
         /// Scales the acceptance temperature (`T`). Default: 0.4.
         #[serde(skip_serializing_if = "Option::is_none")]
         temperature_factor: Option<f64>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -224,6 +269,7 @@ pub enum HeuristicConfig {
         /// Width of the restricted candidate list, in `[0, 1]`. Default: 0.2.
         #[serde(skip_serializing_if = "Option::is_none")]
         alpha: Option<f64>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -246,6 +292,7 @@ pub enum HeuristicConfig {
         /// Default: 20000.
         #[serde(skip_serializing_if = "Option::is_none")]
         restart_generations: Option<u64>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -257,6 +304,7 @@ pub enum HeuristicConfig {
         /// Enable the adaptive noise adjustment (uses `noise` as the start). Default: false.
         #[serde(skip_serializing_if = "Option::is_none")]
         adaptive_noise: Option<bool>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -278,6 +326,7 @@ pub enum HeuristicConfig {
     /// searches every node proves its best solution optimal, which the report
     /// gives as `proven_optimal` and `dual_bound`.
     BranchAndBound {
+        /// The nested heuristics, in the slots this kind names.
         steps: Vec<HeuristicConfig>,
         /// The bound a node is pruned by: "Binary" (default), or "Eigenvalue"
         /// on MaxCut, the eigenvalue bound of Delorme and Poljak.
@@ -295,48 +344,59 @@ pub enum HeuristicConfig {
         /// Its dense factorization costs the cube of this. Default: 3000.
         #[serde(skip_serializing_if = "Option::is_none")]
         eigen_certify_limit: Option<usize>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// Repeats its `steps` cycle until `stop_condition` is met.
     Sequential {
+        /// The nested heuristics, in the slots this kind names.
         steps: Vec<HeuristicConfig>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// ILS: `steps[0]` = search phase, `steps[1]` = perturbation phase.
     Iterated {
+        /// The nested heuristics, in the slots this kind names.
         steps: Vec<HeuristicConfig>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// Basic VNS: `steps[0]` = local search, `steps[1..]` = shake
-    /// neighborhoods N_1..N_kmax in order of growing strength.
+    /// neighborhoods `N_1..N_kmax` in order of growing strength.
     VariableNeighborhoodSearch {
+        /// The nested heuristics, in the slots this kind names.
         steps: Vec<HeuristicConfig>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
     /// Runs `steps[0]`, resetting to a fresh random solution whenever
     /// `restart_condition` is met.
     Restart {
+        /// The nested heuristics, in the slots this kind names.
         steps: Vec<HeuristicConfig>,
+        /// When to reseed `steps[0]` with a random solution.
         restart_condition: StopConditionConfig,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
-    /// `steps[0]` = mutation, optional `steps[1]` = init_improvement (HEA pattern).
+    /// `steps[0]` = mutation, optional `steps[1]` = `init_improvement` (HEA pattern).
     GeneticAlgorithm {
         /// Must be >= 2.
         population_size: usize,
+        /// The nested heuristics, in the slots this kind names.
         steps: Vec<HeuristicConfig>,
         /// Crossover operator. Defaults: "Uniform" ("Order" for TSP, Vrp,
         /// FlowShop and Qap, "Ppx" for JobShop, "Group" for BinPacking).
-        /// MaxCut also accepts "SubProblem" (memetic recombination: solves the
+        /// MaxCut also accepts `"SubProblem"` (memetic recombination: solves the
         /// sub-MaxCut of disagreeing variables with an internal bounded BLS).
         #[serde(skip_serializing_if = "Option::is_none")]
         crossover_kind: Option<String>,
-        /// "Tournament" (default), "DistantTopK" or "BiasedFitness".
+        /// `"Tournament"` (default), `"DistantTopK"` or `"BiasedFitness"`.
         #[serde(skip_serializing_if = "Option::is_none")]
         parent_selection: Option<String>,
         /// `top_k` for `parent_selection = "DistantTopK"` (must be >= 1).
@@ -353,6 +413,7 @@ pub enum HeuristicConfig {
         /// Default: 5. Must be at least 1.
         #[serde(skip_serializing_if = "Option::is_none")]
         n_closest: Option<usize>,
+        /// When this heuristic stops, at the first limit met. Omitted, it has none.
         #[serde(default)]
         stop_condition: StopConditionConfig,
     },
@@ -421,6 +482,8 @@ heuristic_kinds! {
 pub struct InstanceConfig {
     /// Path to the instance file; glob patterns (e.g. `"data/instances/max_cut/G[1-9]*"`) are supported.
     pub path: String,
+    /// The problem the file holds, which picks its loader and the valid
+    /// `neighbor` values.
     pub problem: ProblemKind,
     /// Starts every run on this instance from this solution instead of a random
     /// one, written as a report's `solution` is (the problem's index encoding).
@@ -434,8 +497,11 @@ pub struct InstanceConfig {
 /// Top-level benchmark configuration read from a TOML file.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BenchmarkConfig {
+    /// Runs per `(instance, heuristic)` pair. Must be >= 1.
     pub num_runs: usize,
+    /// The instances, each file a `path` matches being one. At least one.
     pub instances: Vec<InstanceConfig>,
+    /// The heuristics, each run on every instance. At least one.
     pub heuristics: Vec<HeuristicConfig>,
     /// Optional master seed. When set, each `(instance, heuristic, run_index)`
     /// triple is run with a deterministic per-run seed derived from this master,
