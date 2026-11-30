@@ -329,9 +329,10 @@ max_iteration = 2000
 ## ヒューリスティクス { #heuristics }
 
 CVRP で動くヒューリスティクスは、どれも異種フリートで動きます。三つの近傍を使う汎用のもの、
-`VrpOrderCrossover` を使う `GeneticAlgorithm`、そして問題専用の二つ、
-[AdaptiveLargeNeighborhoodSearch](../heuristics/alns.md) と
-[HybridGeneticSearch](../heuristics/hgs.md) です。後者二つのルート機構は、どの編集もそれが触れるスロットの車両タイプで価格付けします。
+`VrpOrderCrossover` を使う `GeneticAlgorithm`、そして問題専用の三つ、
+[AdaptiveLargeNeighborhoodSearch](../heuristics/alns.md)、
+[HybridGeneticSearch](../heuristics/hgs.md)、
+[SlackInductionByStringRemoval](../heuristics/sisr.md) です。後者三つのルート機構は、どの編集もそれが触れるスロットの車両タイプで価格付けします。
 
 ## 参考文献 { #references }
 

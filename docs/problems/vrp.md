@@ -381,10 +381,11 @@ max_iteration = 2000
 
 Every heuristic that runs on the CVRP runs on a heterogeneous fleet: the
 generic ones over the three neighbors, `GeneticAlgorithm` with
-`VrpOrderCrossover`, and the two problem-specific ones,
-[AdaptiveLargeNeighborhoodSearch](../heuristics/alns.md) and
-[HybridGeneticSearch](../heuristics/hgs.md), whose route machinery prices
-every edit with the vehicle type of the slot it touches.
+`VrpOrderCrossover`, and the three problem-specific ones,
+[AdaptiveLargeNeighborhoodSearch](../heuristics/alns.md),
+[HybridGeneticSearch](../heuristics/hgs.md) and
+[SlackInductionByStringRemoval](../heuristics/sisr.md), whose route machinery
+prices every edit with the vehicle type of the slot it touches.
 
 ## References
 
