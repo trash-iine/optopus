@@ -2,6 +2,7 @@
 
 mod generator;
 pub use generator::seeded_rng;
+pub(crate) use generator::{MAX_EXACT_F32_INT, planted_partition_max_degree};
 
 /// Shared zero constant returned by `Index` for non-existent edges.
 static ZERO_WEIGHT: f32 = 0.0;

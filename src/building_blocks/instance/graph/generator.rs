@@ -440,7 +440,7 @@ impl Graph {
 }
 
 /// Largest integer magnitude that `f32` represents exactly (`2^24`).
-const MAX_EXACT_F32_INT: u64 = 1 << 24;
+pub(crate) const MAX_EXACT_F32_INT: u64 = 1 << 24;
 
 /// [`Graph::planted_partition`], also returning the class of every vertex.
 fn planted_partition_with_classes(
@@ -456,19 +456,15 @@ fn planted_partition_with_classes(
         "planted_partition requires a non-negative avg_degree, got {avg_degree}"
     );
 
+    let most = planted_partition_max_degree(n, k);
+    assert!(
+        avg_degree <= most,
+        "planted_partition: avg_degree {avg_degree} is above {most}, the degree with every \
+         pair across {k} classes of {n} vertices joined"
+    );
     let mut class: Vec<usize> = (0..n).map(|v| v % k).collect();
     class.shuffle(rng);
-    // The pairs across classes are all pairs minus the pairs inside each class.
-    let sizes = (0..k).map(|c| (n / k + usize::from(c < n % k)) as f64);
-    let inside: f64 = sizes.map(|s| s * (s - 1.0) / 2.0).sum();
-    let all = n as f64 * (n as f64 - 1.0) / 2.0;
-    let cross = all - inside;
-    let p = avg_degree * n as f64 / (2.0 * cross);
-    assert!(
-        p <= 1.0,
-        "planted_partition: avg_degree {avg_degree} needs more edges than the {cross} \
-         pairs across {k} classes of {n} vertices"
-    );
+    let p = (avg_degree / most).min(1.0);
 
     // Sampling every pair and dropping those inside a class joins each
     // pair across classes with probability p, as wanted.
@@ -479,6 +475,17 @@ fn planted_partition_with_classes(
         .map(|(i, j, _)| (i, j))
         .collect();
     (unweighted_graph(n, pairs), class)
+}
+
+/// The average degree of [`Graph::planted_partition`] with every pair across
+/// its `k` classes joined, the most it can be asked for.
+pub(crate) fn planted_partition_max_degree(n: usize, k: usize) -> f64 {
+    // The pairs across classes are all pairs minus the pairs inside each class.
+    let inside: usize = (0..k)
+        .map(|c| n / k + usize::from(c < n % k))
+        .map(|s| s * s.saturating_sub(1) / 2)
+        .sum();
+    2.0 * (n * n.saturating_sub(1) / 2 - inside) as f64 / n as f64
 }
 
 /// Builds the `n`-vertex graph carrying `pairs` as unit-weight edges.
@@ -695,7 +702,7 @@ mod tests {
             );
         }
         // Classes are balanced to within one vertex.
-        let mut sizes = [0usize; 4];
+        let mut sizes = [0; 4];
         for &c in &class {
             sizes[c] += 1;
         }

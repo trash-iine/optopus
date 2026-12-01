@@ -1,8 +1,7 @@
-//! Binary entry point: reads a TOML benchmark config file and runs the specified
-//! heuristics on the specified instances, writing results to a timestamped TOML file.
-//! `optopus generate <spec_file>` writes instance files from a generation spec instead.
-//!
-//! Usage: `optopus <config_file>` or `optopus generate <spec_file>`
+//! Binary entry point. `optopus <config_file>` reads a TOML benchmark config
+//! file and runs the specified heuristics on the specified instances, writing
+//! results to a timestamped TOML file. `optopus generate <spec_file>` writes
+//! instance files from a generation spec instead.
 
 use std::process::ExitCode;
 
@@ -36,8 +35,9 @@ fn parse_args() -> Result<CliAction, OptError> {
     match std::env::args().nth(1).as_deref() {
         Some("-h") | Some("--help") => Ok(CliAction::PrintHelp),
         Some("-V") | Some("--version") => Ok(CliAction::PrintVersion),
-        Some("generate") => match std::env::args().nth(2) {
-            Some(spec) => Ok(CliAction::Generate(spec)),
+        Some("generate") => match std::env::args().nth(2).as_deref() {
+            Some("-h") | Some("--help") => Ok(CliAction::PrintHelp),
+            Some(spec) => Ok(CliAction::Generate(spec.to_string())),
             None => Err(OptError::Config(USAGE.to_string())),
         },
         Some(path) => Ok(CliAction::Run(path.to_string())),
