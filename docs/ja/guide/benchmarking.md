@@ -13,6 +13,9 @@ cargo run --release -- path/to/config.toml
 
 出力は `result/<config_stem>_<timestamp>.toml` に書かれます。
 
+`cargo run --release -- generate path/to/spec.toml` はインスタンスのファイルを書き出します。
+[インスタンスの生成](generating_instances.md) を参照してください。
+
 ## 設定のスキーマ { #config-schema }
 
 ```toml

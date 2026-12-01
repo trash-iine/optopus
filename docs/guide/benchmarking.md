@@ -13,6 +13,9 @@ cargo run --release -- path/to/config.toml
 
 Output is written to `result/<config_stem>_<timestamp>.toml`.
 
+`cargo run --release -- generate path/to/spec.toml` writes instance files
+instead, as [Generating instances](generating_instances.md) describes.
+
 ## Config schema
 
 ```toml

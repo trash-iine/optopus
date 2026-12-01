@@ -130,6 +130,7 @@ nav:
   - Guides:
       - Stop conditions: guide/stop_conditions.md
       - Benchmarking: guide/benchmarking.md
+      - Generating instances: guide/generating_instances.md
       - Error handling: guide/error_handling.md
       - Defining a custom problem: guide/custom_problem.md
       - Writing problems with integer variables: guide/integer_modeling.md
@@ -185,6 +186,7 @@ nav:
       - ガイド:
           - 停止条件: ja/guide/stop_conditions.md
           - ベンチマーク: ja/guide/benchmarking.md
+          - インスタンスの生成: ja/guide/generating_instances.md
           - エラー処理: ja/guide/error_handling.md
           - 独自の問題を定義する: ja/guide/custom_problem.md
           - 整数変数で問題を書く: ja/guide/integer_modeling.md
