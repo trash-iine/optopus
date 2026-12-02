@@ -16,6 +16,7 @@
 
 - [停止条件](guide/stop_conditions.md)
 - [ベンチマーク](guide/benchmarking.md)。TOML スキーマと CLI
+- [インスタンスの生成](guide/generating_instances.md)。TOML の仕様から任意の大きさのインスタンスを書き出す
 - [エラー処理](guide/error_handling.md)
 - [独自の問題を定義する](guide/custom_problem.md)
 - [整数変数で問題を書く](guide/integer_modeling.md)。組み込みの問題をすべて `IntegerProblem` で書く

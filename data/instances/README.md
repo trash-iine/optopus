@@ -155,6 +155,10 @@ that is why none of them are committed.
 | `max_cut/generated_sparse/` | `cargo run --release --example generate_sparse_maxcut` | Average degree 1–5, the regime where `MaxCutKernel` reduction fires |
 | `max_cut/hard/` | `cargo run --release --example generate_hard_maxcut` | **Planted-solution instances whose optimum is exact by construction** |
 
+Other sets, at any size and for MaxCut, VertexCover and GraphColoring, come
+from a TOML spec through `cargo run --release -- generate spec.toml`, as
+`docs/guide/generating_instances.md` describes.
+
 The `hard/` suite is the only one whose correct answer is known. Two families,
 both from Perera et al.'s `chook` (arXiv:2005.14344):
 

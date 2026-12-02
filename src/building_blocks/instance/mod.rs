@@ -10,4 +10,5 @@ mod parse;
 
 pub use distance_store::{DistanceStore, EdgeWeightType};
 pub use graph::{Graph, seeded_rng};
+pub(crate) use graph::{MAX_EXACT_F32_INT, planted_partition_max_degree};
 pub use parse::{InstanceLines, InstanceTokens};

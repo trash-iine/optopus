@@ -181,7 +181,7 @@ impl TileProbs3d {
 }
 
 /// Coupler distribution for [`PlantedMaxCut::wishart`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum WishartCouplers {
     /// Real-valued couplers from Gaussian variates. The default, and the only
     /// one usable at benchmark sizes.

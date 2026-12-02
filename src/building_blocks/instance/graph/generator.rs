@@ -1,7 +1,8 @@
 //! Portable, seed-reproducible random graph generation.
 //!
 //! Each structural family (Erdős–Rényi, Barabási–Albert scale-free,
-//! Watts–Strogatz small-world) is a [`Graph`] constructor. In every model,
+//! Watts–Strogatz small-world, a hidden `k`-coloring, and the 2D and 3D
+//! lattice tori) is a [`Graph`] constructor. In every model,
 //! vertices are `0..n` (0-based, matching [`Graph`]'s internal indexing) and the
 //! generated graph is simple: no self-loops and no multi-edges. Structure and
 //! weights are separate concerns: a constructor returns an unweighted graph
@@ -33,6 +34,7 @@ use std::collections::HashSet;
 
 use rand::Rng;
 use rand::SeedableRng;
+use rand::seq::SliceRandom;
 use rand_chacha::ChaCha12Rng;
 
 use super::Graph;
@@ -242,6 +244,37 @@ impl Graph {
         unweighted_graph(n, pairs)
     }
 
+    /// Generates a graph with a hidden `k`-coloring. The vertices are split at
+    /// random into `k` classes of equal size (up to one vertex), and each pair
+    /// of vertices in different classes is joined independently with
+    /// probability `p`. No edge joins two vertices of the same class, so the graph is `k`-colorable by
+    /// construction, while nothing in it says which classes those are.
+    ///
+    /// The pairs are drawn as in [`erdos_renyi`](Self::erdos_renyi), so the
+    /// cost is O(number of edges).
+    ///
+    /// Every edge gets weight `1.0`, and chaining
+    /// [`with_random_weights`](Self::with_random_weights) draws random weights.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `k < 2`, if `k > n`, or if `p` is outside `[0, 1]`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use optopus::building_blocks::instance::{Graph, seeded_rng};
+    ///
+    /// // Each vertex has 200 vertices outside its class, so about 6 edges.
+    /// let g = Graph::planted_partition(300, 3, 0.03, &mut seeded_rng(1));
+    /// assert_eq!(g.len(), 300);
+    /// let avg = 2.0 * g.num_edges() as f64 / 300.0;
+    /// assert!((5.0..7.0).contains(&avg));
+    /// ```
+    pub fn planted_partition(n: usize, k: usize, p: f64, rng: &mut impl Rng) -> Self {
+        planted_partition_with_classes(n, k, p, rng).0
+    }
+
     /// Generates the 2D periodic square lattice (torus) on `l * l` vertices:
     /// every vertex joins its right and lower neighbor, wrapping around both
     /// axes, so the graph is 4-regular with `2 l²` edges.
@@ -406,7 +439,46 @@ impl Graph {
 }
 
 /// Largest integer magnitude that `f32` represents exactly (`2^24`).
-const MAX_EXACT_F32_INT: u64 = 1 << 24;
+pub(crate) const MAX_EXACT_F32_INT: u64 = 1 << 24;
+
+/// [`Graph::planted_partition`], also returning the class of every vertex.
+fn planted_partition_with_classes(
+    n: usize,
+    k: usize,
+    p: f64,
+    rng: &mut impl Rng,
+) -> (Graph, Vec<usize>) {
+    assert!(k >= 2, "planted_partition requires k >= 2, got {k}");
+    assert!(k <= n, "planted_partition requires k <= n (k={k}, n={n})");
+    assert!(
+        (0.0..=1.0).contains(&p),
+        "planted_partition requires p in [0, 1], got {p}"
+    );
+
+    let mut class: Vec<usize> = (0..n).map(|v| v % k).collect();
+    class.shuffle(rng);
+
+    // Sampling every pair and dropping those inside a class joins each
+    // pair across classes with probability p, as wanted.
+    let sampled = Graph::erdos_renyi(n, p, rng);
+    let pairs = sampled
+        .edges()
+        .filter(|&(i, j, _)| class[i] != class[j])
+        .map(|(i, j, _)| (i, j))
+        .collect();
+    (unweighted_graph(n, pairs), class)
+}
+
+/// The average degree of [`Graph::planted_partition`] at `p = 1`, where every
+/// pair across its `k` classes is joined.
+pub(crate) fn planted_partition_max_degree(n: usize, k: usize) -> f64 {
+    // The pairs across classes are all pairs minus the pairs inside each class.
+    let inside: usize = (0..k)
+        .map(|c| n / k + usize::from(c < n % k))
+        .map(|s| s * s.saturating_sub(1) / 2)
+        .sum();
+    2.0 * (n * n.saturating_sub(1) / 2 - inside) as f64 / n as f64
+}
 
 /// Builds the `n`-vertex graph carrying `pairs` as unit-weight edges.
 ///
@@ -608,6 +680,38 @@ mod tests {
         for ((name, g), expected) in small_graphs(42).into_iter().zip(expected) {
             assert_eq!(digest(&g), expected, "output moved for {name}");
         }
+    }
+
+    #[test]
+    fn planted_partition_never_joins_two_vertices_of_a_class() {
+        let (g, class) = planted_partition_with_classes(500, 4, 0.04, &mut seeded_rng(3));
+        assert!(g.num_edges() > 0);
+        for (i, j, _) in g.edges() {
+            assert_ne!(
+                class[i], class[j],
+                "edge ({i}, {j}) inside class {}",
+                class[i]
+            );
+        }
+        // Classes are balanced to within one vertex.
+        let mut sizes = [0; 4];
+        for &c in &class {
+            sizes[c] += 1;
+        }
+        assert!(sizes.iter().all(|&s| s == 125), "sizes {sizes:?}");
+        // Each vertex has 375 vertices outside its class, so about 15 edges.
+        let avg = 2.0 * g.num_edges() as f64 / 500.0;
+        assert!((13.0..17.0).contains(&avg), "average degree {avg}");
+    }
+
+    #[test]
+    fn planted_partition_output_is_stable() {
+        // Pins the output for a fixed seed, as golden_output_is_stable does
+        // for the other models.
+        let g = Graph::planted_partition(12, 3, 0.5, &mut seeded_rng(42));
+        let expected = "0-8:1 0-9:1 0-10:1 0-11:1 1-6:1 1-7:1 1-10:1 1-11:1 2-7:1 3-6:1 3-8:1 \
+                        3-9:1 4-11:1 5-6:1 5-7:1 5-8:1 5-9:1 6-9:1 6-11:1 7-9:1 7-11:1 8-10:1";
+        assert_eq!(digest(&g), expected);
     }
 
     #[test]

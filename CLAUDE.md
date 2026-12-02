@@ -6,7 +6,8 @@ Three orthogonal concerns are kept strictly separate. Problems say what to
 optimize, heuristics say how to search, and `SearchState` carries the iteration
 count, timing, RNG, and the current and best solutions. Any heuristic works with
 any problem, and no problem-specific code lives in the heuristic layer. The CLI
-entry `src/main.rs` turns a TOML config into a benchmark run and a TOML report.
+entry `src/main.rs` turns a TOML config into a benchmark run and a TOML report, and
+`optopus generate` turns a TOML spec into instance files.
 
 ## Where to look
 
@@ -63,7 +64,9 @@ src/
 │   │                         problem registers its neighbors and special heuristics through
 │   ├── problems.rs           the problems! table and all per-problem registration
 │   ├── runner.rs             the run loop, per-run seeds, the anytime curve
-│   └── report.rs
+│   ├── report.rs
+│   └── generate.rs           `optopus generate`, a TOML spec → instance files, the one place
+│                             that maps a model to a problem's generator and file
 ├── search_state/
 ├── trait_defs/               every trait the problem side implements and a heuristic calls;
 │   │                         a trait both implemented and used inside one layer

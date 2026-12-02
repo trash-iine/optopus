@@ -19,6 +19,7 @@ A metaheuristic optimization library for combinatorial problems, written in Rust
 
 - [Stop conditions](guide/stop_conditions.md)
 - [Benchmarking](guide/benchmarking.md), TOML schema and CLI
+- [Generating instances](guide/generating_instances.md), instance files of any size from a TOML spec
 - [Error handling](guide/error_handling.md)
 - [Defining a custom problem](guide/custom_problem.md)
 - [Writing problems with integer variables](guide/integer_modeling.md), every built-in problem as an `IntegerProblem`
