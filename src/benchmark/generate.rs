@@ -28,10 +28,10 @@ use crate::problem::{MaxCut, PlantedMaxCut, TileProbs2d, TileProbs3d, WishartCou
 /// # Examples
 ///
 /// ```
-/// use optopus::benchmark::GenerateConfig;
+/// use optopus::benchmark::GenerateSpec;
 ///
 /// let dir = std::env::temp_dir().join(format!("optopus_generate_doc_{}", std::process::id()));
-/// let spec = format!(
+/// let text = format!(
 ///     r#"
 /// out_dir = "{}"
 ///
@@ -46,14 +46,14 @@ use crate::problem::{MaxCut, PlantedMaxCut, TileProbs2d, TileProbs3d, WishartCou
 /// "#,
 ///     dir.display()
 /// );
-/// let config: GenerateConfig = toml::from_str(&spec).unwrap();
-/// let files = config.generate().unwrap();
+/// let spec: GenerateSpec = toml::from_str(&text).unwrap();
+/// let files = spec.generate().unwrap();
 /// assert_eq!(files, vec![dir.join("er_d6.txt")]);
 /// assert!(dir.join("manifest.toml").exists());
 /// # std::fs::remove_dir_all(&dir).unwrap();
 /// ```
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct GenerateConfig {
+pub struct GenerateSpec {
     /// The directory the instance files and `manifest.toml` are written to,
     /// created if missing. A relative path is taken from the working directory.
     pub out_dir: String,
@@ -61,7 +61,7 @@ pub struct GenerateConfig {
     pub instances: Vec<InstanceSpec>,
 }
 
-/// One instance of a [`GenerateConfig`].
+/// One instance of a [`GenerateSpec`].
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct InstanceSpec {
     /// The file stem, so the instance is written to `<out_dir>/<name>.txt`.
@@ -167,7 +167,7 @@ impl GraphModel {
     /// The reason these parameters at `n` vertices cannot be generated, if
     /// any. Checked before anything is built, so the library constructors'
     /// panics are never reached from a spec.
-    fn invalid(&self, n: usize) -> Option<String> {
+    fn why_invalid(&self, n: usize) -> Option<String> {
         match *self {
             Self::ErdosRenyi { avg_degree } => (n < 2
                 || !(0.0..=(n - 1) as f64).contains(&avg_degree))
@@ -219,7 +219,7 @@ struct Planted {
 
 impl InstanceSpec {
     /// The reason this entry cannot be generated, if any.
-    fn invalid(&self) -> Option<String> {
+    fn why_invalid(&self) -> Option<String> {
         let plain = !self.name.is_empty()
             && self.name != "manifest"
             && !self.name.starts_with('.')
@@ -259,7 +259,7 @@ impl InstanceSpec {
                 ));
             }
         }
-        self.model.invalid(self.n)
+        self.model.why_invalid(self.n)
     }
 
     /// The graph, and for the planted models the solution it was built around.
@@ -272,18 +272,19 @@ impl InstanceSpec {
             }
             GraphModel::BarabasiAlbert { m } => Graph::barabasi_albert(n, m, rng),
             GraphModel::WattsStrogatz { k, beta } => Graph::watts_strogatz(n, k, beta, rng),
-            GraphModel::Torus2d => Graph::grid_torus_2d(side(n, 2, 3, 1)),
-            GraphModel::Torus3d => Graph::grid_torus_3d(side(n, 3, 3, 1)),
+            GraphModel::Torus2d => Graph::grid_torus_2d(side(n, 2, 1)),
+            GraphModel::Torus3d => Graph::grid_torus_3d(side(n, 3, 1)),
             GraphModel::PlantedPartition { k, avg_degree } => {
-                Graph::planted_partition(n, k, avg_degree, rng)
+                let p = avg_degree / planted_partition_max_degree(n, k);
+                Graph::planted_partition(n, k, p, rng)
             }
             GraphModel::TilePlanting2d { p1, p2, p3 } => {
                 let p = TileProbs2d::new(p1, p2, p3);
-                return planted(PlantedMaxCut::tile_planting_2d(side(n, 2, 4, 2), p, rng));
+                return planted(PlantedMaxCut::tile_planting_2d(side(n, 2, 2), p, rng));
             }
             GraphModel::TilePlanting3d { p_2fp, p_4fp } => {
                 let p = TileProbs3d::new(p_2fp, p_4fp);
-                return planted(PlantedMaxCut::tile_planting_3d(side(n, 3, 4, 2), p, rng));
+                return planted(PlantedMaxCut::tile_planting_3d(side(n, 3, 2), p, rng));
             }
             GraphModel::Wishart {
                 kernel_dim,
@@ -314,17 +315,17 @@ fn planted(p: PlantedMaxCut) -> Result<(Graph, Option<Planted>), OptError> {
     Ok((p.problem.graph, Some(planted)))
 }
 
-/// The lattice side `l`, a multiple of `step` and at least `min`, whose
-/// `l^dim` is nearest to `n`.
-fn side(n: usize, dim: u32, min: usize, step: usize) -> usize {
+/// The lattice side `l`, a multiple of `step`, whose `l^dim` is nearest to
+/// `n`. The smallest `n` each lattice model accepts rounds to its smallest
+/// side.
+fn side(n: usize, dim: u32, step: usize) -> usize {
     let below = ((n as f64).powf(1.0 / dim as f64) / step as f64).floor() as usize * step;
     let gap = |l: usize| l.pow(dim).abs_diff(n);
-    let l = if gap(below + step) < gap(below) {
+    if gap(below + step) < gap(below) {
         below + step
     } else {
         below
-    };
-    l.max(min)
+    }
 }
 
 /// One `[[instance]]` of `manifest.toml`.
@@ -346,7 +347,7 @@ struct Manifest<'a> {
     instance: Vec<ManifestEntry<'a>>,
 }
 
-impl GenerateConfig {
+impl GenerateSpec {
     /// Builds every instance (in parallel, each from its own seed), then
     /// writes them and `manifest.toml` to [`out_dir`](Self::out_dir), reads
     /// each file back, and returns the paths of the instance files in spec
@@ -412,7 +413,7 @@ impl GenerateConfig {
         for spec in &self.instances {
             // Case-insensitive file systems would write two such names to one file.
             let why = if names.insert(spec.name.to_ascii_lowercase()) {
-                spec.invalid()
+                spec.why_invalid()
             } else {
                 Some("the name is used twice (names are compared ignoring case)".into())
             };
@@ -545,16 +546,16 @@ mod tests {
     }
 
     /// The spec with these `[[instances]]` tables, writing to `dir`.
-    fn config(dir: &Path, instances: &str) -> GenerateConfig {
-        let spec = format!("out_dir = {:?}\n{instances}", dir.display().to_string());
-        toml::from_str(&spec).unwrap()
+    fn spec_in(dir: &Path, instances: &str) -> GenerateSpec {
+        let text = format!("out_dir = {:?}\n{instances}", dir.display().to_string());
+        toml::from_str(&text).unwrap()
     }
 
     #[test]
     fn every_model_writes_a_file_that_reads_back_and_repeats_byte_for_byte() {
         let (a, b) = (temp_dir("a"), temp_dir("b"));
-        let files_a = config(&a, EVERY_MODEL).generate().unwrap();
-        let files_b = config(&b, EVERY_MODEL).generate().unwrap();
+        let files_a = spec_in(&a, EVERY_MODEL).generate().unwrap();
+        let files_b = spec_in(&b, EVERY_MODEL).generate().unwrap();
         assert_eq!(files_a.len(), 9);
         for (fa, fb) in files_a.iter().zip(&files_b) {
             let (ba, bb) = (std::fs::read(fa).unwrap(), std::fs::read(fb).unwrap());
@@ -581,14 +582,18 @@ mod tests {
 
     #[test]
     fn lattice_models_round_n_to_a_side() {
-        assert_eq!(side(800, 2, 3, 1), 28);
-        assert_eq!(side(4, 2, 3, 1), 3);
-        assert_eq!(side(800, 2, 4, 2), 28);
-        assert_eq!(side(800, 3, 4, 2), 10);
-        assert_eq!(side(10, 3, 4, 2), 4);
+        assert_eq!(side(800, 2, 1), 28);
+        assert_eq!(side(800, 2, 2), 28);
+        assert_eq!(side(800, 3, 2), 10);
         // Nearest in size, not in root: 27 is nearer 43 than 64 is, and 16 nearer 25 than 36.
-        assert_eq!(side(43, 3, 3, 1), 3);
-        assert_eq!(side(25, 2, 4, 2), 4);
+        assert_eq!(side(43, 3, 1), 3);
+        assert_eq!(side(25, 2, 2), 4);
+        // The smallest n each lattice model accepts gives its smallest side,
+        // 3 for the tori and 4 for tile planting.
+        assert_eq!(side(9, 2, 1), 3);
+        assert_eq!(side(27, 3, 1), 3);
+        assert_eq!(side(16, 2, 2), 4);
+        assert_eq!(side(64, 3, 2), 4);
     }
 
     #[test]
@@ -663,7 +668,10 @@ mod tests {
         ];
         for (instances, expected) in cases {
             let dir = temp_dir("bad");
-            let err = config(&dir, &instances).generate().unwrap_err().to_string();
+            let err = spec_in(&dir, &instances)
+                .generate()
+                .unwrap_err()
+                .to_string();
             assert!(err.contains(expected), "{err} lacks '{expected}'");
             assert!(!dir.exists(), "a refused spec wrote {}", dir.display());
         }
@@ -677,7 +685,7 @@ mod tests {
             "[[instances]]\nname = \"pp\"\nproblem = \"GraphColoring\"\nseed = 1\n\
              model = \"PlantedPartition\"\nn = 9\nk = 3\navg_degree = {most:?}\n"
         );
-        config(&dir, &spec).generate().unwrap();
+        spec_in(&dir, &spec).generate().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

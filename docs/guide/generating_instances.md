@@ -1,6 +1,6 @@
 # Generating instances
 
-**API:** [`GenerateConfig`](../api/optopus/benchmark/struct.GenerateConfig.html)
+**API:** [`GenerateSpec`](../api/optopus/benchmark/struct.GenerateSpec.html)
 
 `optopus generate` writes instance files from a TOML spec, in the format the
 problem's loader reads, so a benchmark config can name them like any other
@@ -77,7 +77,7 @@ the tile-planting ones to an even side of at least 4. The written size is in
 the manifest.
 
 The three planted models are the ones of
-[PlantedMaxCut](../api/optopus/problem/struct.PlantedMaxCut.html), described
+[PlantedMaxCut](../api/optopus/problem/max_cut/struct.PlantedMaxCut.html), described
 under [Instances with a known optimum](../problems/max_cut.md#instances-with-a-known-optimum).
 They set their own weights and take no `weights`. `Wishart` takes `kernel_dim`,
 which is `n` minus the number of columns of its Wishart matrix, rather than
@@ -99,4 +99,4 @@ The models are the graph constructors in
 [`building_blocks::instance`](../api/optopus/building_blocks/instance/index.html)
 (`Graph::erdos_renyi`, `Graph::planted_partition` and the others) and the
 constructors of `PlantedMaxCut`. A spec can also be built and written from
-code with `GenerateConfig::generate`.
+code with `GenerateSpec::generate`.

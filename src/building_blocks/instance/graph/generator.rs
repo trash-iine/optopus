@@ -246,9 +246,8 @@ impl Graph {
 
     /// Generates a graph with a hidden `k`-coloring. The vertices are split at
     /// random into `k` classes of equal size (up to one vertex), and each pair
-    /// of vertices in different classes is joined independently with the
-    /// probability that gives `avg_degree` edges per vertex on average. No edge
-    /// joins two vertices of the same class, so the graph is `k`-colorable by
+    /// of vertices in different classes is joined independently with
+    /// probability `p`. No edge joins two vertices of the same class, so the graph is `k`-colorable by
     /// construction, while nothing in it says which classes those are.
     ///
     /// The pairs are drawn as in [`erdos_renyi`](Self::erdos_renyi), so the
@@ -259,21 +258,21 @@ impl Graph {
     ///
     /// # Panics
     ///
-    /// Panics if `k < 2`, if `k > n`, if `avg_degree` is negative, or if
-    /// `avg_degree` asks for more edges than there are pairs across classes.
+    /// Panics if `k < 2`, if `k > n`, or if `p` is outside `[0, 1]`.
     ///
     /// # Examples
     ///
     /// ```
     /// use optopus::building_blocks::instance::{Graph, seeded_rng};
     ///
-    /// let g = Graph::planted_partition(300, 3, 6.0, &mut seeded_rng(1));
+    /// // Each vertex has 200 vertices outside its class, so about 6 edges.
+    /// let g = Graph::planted_partition(300, 3, 0.03, &mut seeded_rng(1));
     /// assert_eq!(g.len(), 300);
     /// let avg = 2.0 * g.num_edges() as f64 / 300.0;
     /// assert!((5.0..7.0).contains(&avg));
     /// ```
-    pub fn planted_partition(n: usize, k: usize, avg_degree: f64, rng: &mut impl Rng) -> Self {
-        planted_partition_with_classes(n, k, avg_degree, rng).0
+    pub fn planted_partition(n: usize, k: usize, p: f64, rng: &mut impl Rng) -> Self {
+        planted_partition_with_classes(n, k, p, rng).0
     }
 
     /// Generates the 2D periodic square lattice (torus) on `l * l` vertices:
@@ -446,25 +445,18 @@ pub(crate) const MAX_EXACT_F32_INT: u64 = 1 << 24;
 fn planted_partition_with_classes(
     n: usize,
     k: usize,
-    avg_degree: f64,
+    p: f64,
     rng: &mut impl Rng,
 ) -> (Graph, Vec<usize>) {
     assert!(k >= 2, "planted_partition requires k >= 2, got {k}");
     assert!(k <= n, "planted_partition requires k <= n (k={k}, n={n})");
     assert!(
-        avg_degree >= 0.0,
-        "planted_partition requires a non-negative avg_degree, got {avg_degree}"
+        (0.0..=1.0).contains(&p),
+        "planted_partition requires p in [0, 1], got {p}"
     );
 
-    let most = planted_partition_max_degree(n, k);
-    assert!(
-        avg_degree <= most,
-        "planted_partition: avg_degree {avg_degree} is above {most}, the degree with every \
-         pair across {k} classes of {n} vertices joined"
-    );
     let mut class: Vec<usize> = (0..n).map(|v| v % k).collect();
     class.shuffle(rng);
-    let p = (avg_degree / most).min(1.0);
 
     // Sampling every pair and dropping those inside a class joins each
     // pair across classes with probability p, as wanted.
@@ -477,8 +469,8 @@ fn planted_partition_with_classes(
     (unweighted_graph(n, pairs), class)
 }
 
-/// The average degree of [`Graph::planted_partition`] with every pair across
-/// its `k` classes joined, the most it can be asked for.
+/// The average degree of [`Graph::planted_partition`] at `p = 1`, where every
+/// pair across its `k` classes is joined.
 pub(crate) fn planted_partition_max_degree(n: usize, k: usize) -> f64 {
     // The pairs across classes are all pairs minus the pairs inside each class.
     let inside: usize = (0..k)
@@ -692,7 +684,7 @@ mod tests {
 
     #[test]
     fn planted_partition_never_joins_two_vertices_of_a_class() {
-        let (g, class) = planted_partition_with_classes(500, 4, 20.0, &mut seeded_rng(3));
+        let (g, class) = planted_partition_with_classes(500, 4, 0.04, &mut seeded_rng(3));
         assert!(g.num_edges() > 0);
         for (i, j, _) in g.edges() {
             assert_ne!(
@@ -707,15 +699,16 @@ mod tests {
             sizes[c] += 1;
         }
         assert!(sizes.iter().all(|&s| s == 125), "sizes {sizes:?}");
+        // Each vertex has 375 vertices outside its class, so about 15 edges.
         let avg = 2.0 * g.num_edges() as f64 / 500.0;
-        assert!((18.0..22.0).contains(&avg), "average degree {avg}");
+        assert!((13.0..17.0).contains(&avg), "average degree {avg}");
     }
 
     #[test]
     fn planted_partition_output_is_stable() {
         // Pins the output for a fixed seed, as golden_output_is_stable does
         // for the other models.
-        let g = Graph::planted_partition(12, 3, 4.0, &mut seeded_rng(42));
+        let g = Graph::planted_partition(12, 3, 0.5, &mut seeded_rng(42));
         let expected = "0-8:1 0-9:1 0-10:1 0-11:1 1-6:1 1-7:1 1-10:1 1-11:1 2-7:1 3-6:1 3-8:1 \
                         3-9:1 4-11:1 5-6:1 5-7:1 5-8:1 5-9:1 6-9:1 6-11:1 7-9:1 7-11:1 8-10:1";
         assert_eq!(digest(&g), expected);

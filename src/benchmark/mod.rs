@@ -13,7 +13,7 @@
 //!   add one line to its problem table and one impl block per trait there
 //! - `runner`, the parallel run loop and per-run metrics
 //! - `report`, the output report types and summary statistics
-//! - `generate`, instance files from a spec ([`GenerateConfig`]), what
+//! - `generate`, instance files from a spec ([`GenerateSpec`]), what
 //!   `optopus generate` runs
 mod config;
 mod factory;
@@ -25,7 +25,7 @@ mod runner;
 pub use config::{
     BenchmarkConfig, HeuristicConfig, InstanceConfig, NeighborKind, StopConditionConfig,
 };
-pub use generate::{GenerateConfig, GraphModel, InstanceSpec, WeightRange};
+pub use generate::{GenerateSpec, GraphModel, InstanceSpec, WeightRange};
 pub use problems::{BenchmarkProblem, BenchmarkSolution, ProblemKind};
 pub use report::{BenchmarkReport, InstanceHeuristicResult, SingleRunResult, Summary};
 pub use runner::Benchmark;

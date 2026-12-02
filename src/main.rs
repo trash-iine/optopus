@@ -5,7 +5,7 @@
 
 use std::process::ExitCode;
 
-use optopus::benchmark::{Benchmark, BenchmarkConfig, GenerateConfig};
+use optopus::benchmark::{Benchmark, BenchmarkConfig, GenerateSpec};
 use optopus::error::OptError;
 
 const USAGE: &str = "\
@@ -84,7 +84,7 @@ fn read(path: &str, what: &str) -> Result<String, OptError> {
 }
 
 fn generate(spec_file: &str) -> Result<(), OptError> {
-    let spec: GenerateConfig = toml::from_str(&read(spec_file, "spec file")?)?;
+    let spec: GenerateSpec = toml::from_str(&read(spec_file, "spec file")?)?;
     let files = spec.generate()?;
     tracing::info!(
         "Wrote {} instances and manifest.toml to {}",

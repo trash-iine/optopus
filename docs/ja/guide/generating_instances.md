@@ -1,6 +1,6 @@
 # インスタンスの生成
 
-**API:** [`GenerateConfig`](../../api/optopus/benchmark/struct.GenerateConfig.html)
+**API:** [`GenerateSpec`](../../api/optopus/benchmark/struct.GenerateSpec.html)
 
 `optopus generate` は TOML の仕様からインスタンスのファイルを書き出します。形式は各問題のローダーが読むものなので、
 ベンチマークの設定からほかのインスタンスと同じように指定できます。各エントリはモデルとして構造を選び、
@@ -67,7 +67,7 @@ toroidal の G-set グラフと同じ ±1 の重みになります。VertexCover
 格子のモデルは、2 乗か 3 乗が `n` に最も近い辺の長さに丸めます。tile planting は 4 以上の偶数の長さに丸めます。
 実際に書いた大きさは manifest にあります。
 
-planted の 3 つは [PlantedMaxCut](../../api/optopus/problem/struct.PlantedMaxCut.html) のもので、
+planted の 3 つは [PlantedMaxCut](../../api/optopus/problem/max_cut/struct.PlantedMaxCut.html) のもので、
 [最適値が分かっているインスタンス](../problems/max_cut.md#instances-with-a-known-optimum) で説明しています。
 重みは自分で決めるので `weights` は取りません。`Wishart` は `alpha` ではなく `kernel_dim` を取ります。これは `n` から
 Wishart 行列の列数を引いた値です。Wishart インスタンスの難しさはこの差で決まるので、`kernel_dim` を固定すればどの `n` でも同じ難しさの領域になります。
@@ -82,4 +82,4 @@ planted のモデルでは、インスタンスを作るときに中心にした
 
 モデルの実体は [`building_blocks::instance`](../../api/optopus/building_blocks/instance/index.html) のグラフのコンストラクタ
 (`Graph::erdos_renyi`、`Graph::planted_partition` など)と `PlantedMaxCut` のコンストラクタです。
-`GenerateConfig::generate` で、コードで組んだ仕様を書き出すこともできます。
+`GenerateSpec::generate` で、コードで組んだ仕様を書き出すこともできます。
