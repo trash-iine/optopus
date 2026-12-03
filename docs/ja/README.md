@@ -63,3 +63,4 @@
 - [Lin-Kernighan-Helsgaun (TSP)](heuristics/lkh.md)
 - [WalkSAT (MaxSAT)](heuristics/walksat.md)
 - [Hybrid Genetic Search (VRP)](heuristics/hgs.md)
+- [Adaptive Iterated Local Search (VRP)](heuristics/ails.md)

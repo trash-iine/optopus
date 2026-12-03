@@ -332,6 +332,7 @@ CVRP で動くヒューリスティクスは、どれも異種フリートで動
 `VrpOrderCrossover` を使う `GeneticAlgorithm`、そして問題専用の二つ、
 [AdaptiveLargeNeighborhoodSearch](../heuristics/alns.md) と
 [HybridGeneticSearch](../heuristics/hgs.md) です。後者二つのルート機構は、どの編集もそれが触れるスロットの車両タイプで価格付けします。
+[AdaptiveIteratedLocalSearch](../heuristics/ails.md) も異種フリートで動きます。摂動は顧客を距離だけで戻し、その後の経路降下が車両タイプで価格付けします。
 
 ## 参考文献 { #references }
 

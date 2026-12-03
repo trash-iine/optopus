@@ -13,7 +13,10 @@
 //! different capacity, speed and costs, with a route-time limit on the trucks
 //! and a minimum count of one truck.
 
-use optopus::heuristic::{Heuristic, HybridGeneticSearchForVrp, StopCondition, alns_for_vrp};
+use optopus::heuristic::{
+    AdaptiveIteratedLocalSearchForVrp, Heuristic, HybridGeneticSearchForVrp, StopCondition,
+    alns_for_vrp,
+};
 use optopus::problem::{ObjectiveMode, Vrp};
 use optopus::search_state::SearchState;
 
@@ -67,6 +70,12 @@ fn the_route_machinery_heuristics_run_on_a_heterogeneous_fleet() {
             HybridGeneticSearchForVrp::new(StopCondition::iterations(60), 4, 6, 3, 0.2, None),
             6,
             &format!("HybridGeneticSearch under {mode:?}"),
+        );
+        run(
+            &vrp,
+            AdaptiveIteratedLocalSearchForVrp::new(StopCondition::iterations(200)),
+            7,
+            &format!("AdaptiveIteratedLocalSearch under {mode:?}"),
         );
     }
 }

@@ -385,6 +385,9 @@ generic ones over the three neighbors, `GeneticAlgorithm` with
 [AdaptiveLargeNeighborhoodSearch](../heuristics/alns.md) and
 [HybridGeneticSearch](../heuristics/hgs.md), whose route machinery prices
 every edit with the vehicle type of the slot it touches.
+[AdaptiveIteratedLocalSearch](../heuristics/ails.md) runs on one too. Its
+perturbation puts a customer back by distance alone, and the route descent
+after it prices by the vehicle type.
 
 ## References
 
