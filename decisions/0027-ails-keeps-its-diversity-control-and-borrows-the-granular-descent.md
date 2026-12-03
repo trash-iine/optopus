@@ -40,39 +40,49 @@ SWAP\* is the one published move the descent lacks. It belongs in the descent.
 
 ## Appendix
 
-`data/benchmarks/vrp/ails_x.toml`, five runs, seed 42, 60 s, the five runs in
-parallel on an Apple M4. Average objective, every run feasible.
+`data/benchmarks/vrp/ails_x.toml`, five runs, seed 42, 60 s, the three
+searches in one run of the benchmark on an Apple M4. Average objective with
+the standard deviation, every run feasible.
 
 | Instance | AdaptiveIteratedLocalSearch | AdaptiveLargeNeighborhoodSearch | HybridGeneticSearch |
 |---|---|---|---|
-| X-n214-k11 | 10945.2 | 10967.4 | 11033.8 |
-| X-n303-k21 | 21932.6 | 22020.8 | 22185.2 |
-| X-n401-k29 | 66470.2 | 67868.4 | 67541.0 |
-| X-n1001-k43 | 73510.2 | 81213.8 | 77436.2 |
+| X-n214-k11 | 10972.6 (38) | 10967.4 (41) | 11072.0 (29) |
+| X-n303-k21 | 21904.6 (82) | 22042.2 (30) | 22185.2 (46) |
+| X-n401-k29 | 66527.4 (76) | 67297.2 (356) | 67590.6 (94) |
+| X-n1001-k43 | 73354.2 (116) | 81566.4 (343) | 77238.6 (115) |
 
-It leads on every instance, on X-n214-k11 by 22 over ALNS with standard
-deviations of 11 and 41, and by 5% over the next best on X-n1001-k43. It made
-82 to 102 thousand iterations per run on every instance, so the cost of an
-iteration did not grow with the instance.
+On X-n214-k11 it is level with ALNS. From X-n303-k21 up it leads, and on
+X-n1001-k43 by 5% over the next best. It made 82 to 101 thousand iterations
+per run on every instance, so the cost of an iteration did not grow with the
+instance.
 
-The AILS column was measured again after two fixes. The time estimate now
-counts from the first iteration, as the authors' code does, where it had
-counted the first descent too and so ran both schedules out early. The window
-of the best recent cost now turns over on every `gamma`-th iteration, not only
-on a feasible one. The earlier column read 10971.8, 21864.8, 66580.6 and
-73443.0, so the averages moved by −23 to +139, about one standard deviation or
-less. The ALNS and HGS columns are from the first measurement, their code
-unchanged.
+The AILS column was taken four times as the search changed, and the table is
+the last, with the other two searches beside it in the same run. The first
+three readings put the ALNS and HGS columns of the first beside it, and on
+X-n214-k11 they fell on either side of ALNS.
+
+| Reading | X-n214-k11 | X-n303-k21 | X-n401-k29 | X-n1001-k43 |
+|---|---|---|---|---|
+| First | 10971.8 | 21864.8 | 66580.6 | 73443.0 |
+| Second | 10994.2 | 21921.2 | 66557.2 | 73581.6 |
+| Third | 10945.2 | 21932.6 | 66470.2 | 73510.2 |
+
+The ALNS and HGS columns of the first reading were 10967.4 and 11033.8,
+22020.8 and 22185.2, 67868.4 and 67541.0, and 81213.8 and 77436.2.
+
+Between the first and second, the time estimate came to count from the first
+iteration, as the authors' code does, where it had counted the first descent
+too and so ran both schedules out early, and the window of the best recent
+cost came to turn over on every `gamma`-th iteration, not only on a feasible
+one. Between the second and third, under a time limit the schedules came to be
+laid over the time left after the first iteration, where dividing by the whole
+limit, as the authors' code does, kept them from reaching their ends, and the
+decay of the ideal distance to be renewed at every iteration as theirs is. A
+degree came to be bounded by `n − 1`, as theirs is, and the concentric one by
+the 100 nearest customers it can take, and the depot to get its turn in an
+insertion by cost when it is farther than every customer of a complete list.
+The fourth ran the code of the third.
 
 One run of 20 s each with a granularity of 20 instead of 40 gave 10979 against 10990
 on X-n214-k11 and 73876 against 73822 on X-n1001-k43, with twice the
 iterations. That does not separate the two, and the published 40 stays.
-
-The AILS column was taken a third time after these changes. Under a time
-limit the schedules are laid over the time left after the first iteration,
-where dividing by the whole limit, as the authors' code does, kept them from
-reaching their ends, and the decay of the ideal distance is renewed at every
-iteration as theirs is. A degree is bounded by `n − 1`, as theirs is, and the
-concentric one by the 100 nearest customers it can take. The depot gets its
-turn in an insertion by cost when it is farther than every customer of a
-complete list. The second column read 10994.2, 21921.2, 66557.2 and 73581.6.
