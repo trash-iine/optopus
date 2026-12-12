@@ -15,7 +15,15 @@ use crate::trait_defs::WeightedConstraints;
 pub struct ConstraintWeights<P: WeightedConstraints> {
     /// `weight[c]` is the weight of constraint `c`.
     weight: Vec<u32>,
+    /// The constraints the solution violates, the one given to
+    /// [`new`](Self::new) and moved since through [`apply`](Self::apply).
+    /// The set is over every constraint, so its
+    /// [`bound`](IndexSet::bound) is how many there are.
     violated: IndexSet,
+    /// What the problem caches to price a move under `weight`, for the same
+    /// solution as `violated`. Only the problem's
+    /// [`apply_weighted`](WeightedConstraints::apply_weighted) and
+    /// [`reweight`](WeightedConstraints::reweight) change it.
     prices: P::Prices,
     /// The weight no constraint is raised past.
     cap: u32,
@@ -55,7 +63,8 @@ impl<P: WeightedConstraints> ConstraintWeights<P> {
         self.weight.is_empty()
     }
 
-    /// The constraints the solution violates.
+    /// The constraints the solution violates. A constraint that no move can
+    /// satisfy, such as an empty clause, is not in it.
     pub fn violated(&self) -> &IndexSet {
         &self.violated
     }
