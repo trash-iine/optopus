@@ -8,12 +8,14 @@ use crate::trait_defs::{BinaryProblem, MoveToNeighbor, Rankable, rank_cmp};
 
 /// Uniform crossover over binary variables.
 ///
-/// Clones `sol1` and, for each variable where the parents disagree, flips it to
-/// `sol2`'s value with 50% probability. Because the flips go through the
-/// problem's flip move, the offspring's cached `gain` and objective stay
-/// consistent.
+/// Clones `start` and flips each variable of `flips` with 50% probability.
+/// Because the flips go through the problem's flip move, the offspring's
+/// cached `gain` and objective stay consistent.
 ///
-/// The per-problem `*UniformCrossover` operators all delegate to this function.
+/// `flips` is the set of variables on which `start` differs from the other
+/// parent. A caller with two parents passes [`differing_variables`], and a
+/// problem where two assignments are the same solution passes the set that
+/// leads to the nearer of them, as MaxCut does for a cut and its complement.
 ///
 /// # Errors
 ///
@@ -21,13 +23,13 @@ use crate::trait_defs::{BinaryProblem, MoveToNeighbor, Rankable, rank_cmp};
 /// built-in binary problems never fail.
 pub fn uniform_binary_crossover<P: BinaryProblem>(
     prob: &P,
-    sol1: &P::Solution,
-    sol2: &P::Solution,
+    start: &P::Solution,
+    flips: impl IntoIterator<Item = usize>,
     rng: &mut rand::rngs::SmallRng,
 ) -> Result<P::Solution, OptError> {
-    let mut sol = sol1.clone();
-    for i in prob.variable_indices() {
-        if P::variable(&sol, i) != P::variable(sol2, i) && rng.random::<bool>() {
+    let mut sol = start.clone();
+    for i in flips {
+        if rng.random::<bool>() {
             prob.flip_move(&sol, i).apply_to_solution(prob, &mut sol)?;
         }
     }

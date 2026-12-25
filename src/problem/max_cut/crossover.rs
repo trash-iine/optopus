@@ -1,16 +1,18 @@
-use rand::Rng;
-
-use crate::building_blocks::representation::{PathRelinkingCrossover, lift_binary_solution};
+use crate::building_blocks::representation::{
+    PathRelinkingCrossover, lift_binary_solution, uniform_binary_crossover,
+};
 use crate::search_state::{Crossover, SubProblemExtractable};
-use crate::trait_defs::{BinaryProblem, MoveToNeighbor};
+use crate::trait_defs::BinaryProblem;
 
 use super::problem::{MaxCut, MaxCutSolution};
 
 /// Uniform crossover for MaxCut.
 ///
-/// For each vertex whose side differs between the two parents, the offspring
-/// inherits the side from `sol1` or `sol2` with equal probability.
-/// Vertices with the same side in both parents are inherited unchanged.
+/// A cut and its complement are the same cut, so the second parent is taken
+/// as `sol2` or its complement, whichever is nearer to `sol1`. For each vertex
+/// whose side differs between the two parents, the offspring inherits the side
+/// from either with equal probability. Vertices with the same side in both are
+/// inherited unchanged.
 ///
 /// # Usage
 ///
@@ -53,13 +55,7 @@ impl Crossover<MaxCut> for MaxCutUniformCrossover {
         sol2: &MaxCutSolution,
         rng: &mut rand::rngs::SmallRng,
     ) -> Result<MaxCutSolution, crate::error::OptError> {
-        let mut sol = sol1.clone();
-        for i in nearer_flips(prob, sol1, sol2) {
-            if rng.random::<bool>() {
-                prob.flip_move(&sol, i).apply_to_solution(prob, &mut sol)?;
-            }
-        }
-        Ok(sol)
+        uniform_binary_crossover(prob, sol1, nearer_flips(prob, sol1, sol2), rng)
     }
 }
 

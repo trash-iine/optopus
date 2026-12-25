@@ -20,7 +20,7 @@ impl Crossover<Sat> for SatUniformCrossover {
         sol2: &SatSolution,
         rng: &mut rand::rngs::SmallRng,
     ) -> Result<SatSolution, crate::error::OptError> {
-        uniform_binary_crossover(prob, sol1, sol2, rng)
+        uniform_binary_crossover(prob, sol1, differing_variables(prob, sol1, sol2), rng)
     }
 }
 
