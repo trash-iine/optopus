@@ -128,7 +128,7 @@ where
     /// configuration from one end to the other.
     pub fn exchange_acceptance(&self) -> Option<f64> {
         (self.exchanges_tried > 0)
-            .then(|| self.exchanges_accepted as f64 / self.exchanges_tried as f64)
+            .then_some(self.exchanges_accepted as f64 / self.exchanges_tried as f64)
     }
 
     fn initialize(&mut self, state: &mut SearchState<'_, P>) {
