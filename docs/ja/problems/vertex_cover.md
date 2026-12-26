@@ -73,6 +73,7 @@ println!("cover = {cover:?}"); // すべての辺を被覆するために選ば�
 
 - `VertexCoverUniformCrossover`。頂点ごとにランダムに親を選びます。
 - `VertexCover` は `SubProblemExtractable` を実装しています。両親で一致している頂点は固定され、残りの頂点が部分インスタンスになります。
+- `PathRelinkingCrossover`。両親の間を 1 変数ずつ反転する経路上の最良解を返します([詳細](../heuristics/genetic_algorithm.md#pathrelinkingcrossover))。
 
 ## ファイル形式 { #file-format }
 

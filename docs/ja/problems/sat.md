@@ -62,6 +62,7 @@ DIMACS のリテラルは 1 始まりで `x` は 0 始まりなので、ファ�
 
 - `SatUniformCrossover`。変数ごとにランダムに親を選びます。
 - `Sat` は `SubProblemBasedCrossover` のために `SubProblemExtractable` を実装しています。
+- `PathRelinkingCrossover`。両親の間を 1 変数ずつ反転する経路上の最良解を返します([詳細](../heuristics/genetic_algorithm.md#pathrelinkingcrossover))。
 
 ## ファイル形式 { #file-format }
 

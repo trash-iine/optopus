@@ -68,6 +68,7 @@ println!("assignment = {:?}", sol.x); // sol.x[i] は見つかった最小点で
 - `QuboUniformCrossover`。変数ごとにランダムに親を選びます。
 - `Qubo` は `SubProblemExtractable` を実装しています。両親で一致している変数は固定され、
   その寄与は部分 QUBO の一次の項に畳み込まれるので、部分問題はそれだけで完結します。
+- `PathRelinkingCrossover`。両親の間を 1 変数ずつ反転する経路上の最良解を返します([詳細](../heuristics/genetic_algorithm.md#pathrelinkingcrossover))。
 
 ## ファイル形式 { #file-format }
 
