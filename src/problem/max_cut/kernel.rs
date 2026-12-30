@@ -12,18 +12,29 @@
 //!
 //! # What it does and does not do
 //!
-//! Reduction happens where vertices have low degree. Measured on the G-set,
-//! `G70` (average degree 2.0) loses 78% of its vertices, `G55` and `G60`
-//! (average degree 5) lose 13%, and 4-regular or dense instances lose nothing
-//! at all. On dense random graphs the rules never fire, the paper reports the
-//! same. [`MaxCutKernel::is_trivial`] makes that case free to detect, so a
-//! caller can fall back without paying for anything.
+//! Reduction happens where vertices have low degree. Every vertex of degree
+//! three or less goes. Measured on the G-set, `G70` (average degree 2.3) loses
+//! 83% of its vertices, `G55` and `G60` (average degree 5) lose a quarter, and
+//! the 4-regular and dense instances lose nothing at all.
+//! [`MaxCutKernel::is_trivial`] makes that case free to detect, so a caller
+//! can fall back without paying for anything.
+//!
+//! # Weights
+//!
+//! The degree-three rule halves weights. On an integer instance the kernel's
+//! weights are multiples of one half and the offset is an integer, however
+//! often the rules fire, because every rule keeps the weights at each vertex
+//! summing to an integer. `f32` holds these values, and the cuts summed from
+//! them, exactly up to 2^23.
 //!
 //! # References
 //!
 //! - Ferizovic, D., Hespe, D., Lamm, S., Mnich, M., Schulz, C. and Strash, D.
 //!   "Engineering Kernelization for Maximum Cut." ALENEX 2020.
 //!   [arXiv:1905.10902](https://arxiv.org/abs/1905.10902)
+//! - Boettcher, S. and Davidheiser, J. "Reduction of Dilute Ising Spin
+//!   Glasses", for the degree-three rule.
+//!   [arXiv:0802.1941](https://arxiv.org/abs/0802.1941)
 //!
 //! # Example
 //!
@@ -61,6 +72,8 @@ enum Reduction {
         w_a: f32,
         w_b: f32,
     },
+    /// Degree 3: the vertex is replaced by a triangle on its three neighbors.
+    Star { v: usize, ends: [(usize, f32); 3] },
     /// One edge outweighs all the others at `v`, so `v`'s side relative to `a`
     /// is decided and `v` can be merged into `a`.
     Merged { v: usize, a: usize, opposite: bool },
@@ -93,7 +106,7 @@ impl MaxCutKernel {
     /// vertex.
     #[allow(
         clippy::missing_panics_doc,
-        reason = "the `expect`s read the neighbors a vertex of degree 1 or 2 has"
+        reason = "the `expect`s read the neighbors a vertex of degree 1 to 3 has"
     )]
     pub fn new(problem: &MaxCut) -> Self {
         let n = problem.graph.len();
@@ -117,8 +130,8 @@ impl MaxCutKernel {
                 continue;
             }
             let degree = adj[v].len();
-            if degree > 2 {
-                // Above degree 2 only weight domination can still fire.
+            if degree > 3 {
+                // Above degree 3 only weight domination can still fire.
                 if let Some((a, opposite)) = dominating_neighbor(&adj[v]) {
                     // `v`'s neighbors are exactly the vertices whose incident
                     // edges the merge changes, and they have to be read *now*:
@@ -150,7 +163,7 @@ impl MaxCutKernel {
                     trace.push(Reduction::Pendant { v, a, w });
                     push(a, &mut queue, &mut queued, &alive);
                 }
-                _ => {
+                2 => {
                     let mut it = adj[v].iter();
                     let (&a, &w_a) = it.next().expect("degree 2");
                     let (&b, &w_b) = it.next().expect("degree 2");
@@ -167,6 +180,21 @@ impl MaxCutKernel {
                     trace.push(Reduction::Path { v, a, b, w_a, w_b });
                     push(a, &mut queue, &mut queued, &alive);
                     push(b, &mut queue, &mut queued, &alive);
+                }
+                _ => {
+                    let mut it = adj[v].iter().map(|(&u, &w)| (u, w));
+                    let ends: [(usize, f32); 3] =
+                        std::array::from_fn(|_| it.next().expect("degree 3"));
+                    let (constant, triangle) = star_to_triangle(ends.map(|(_, w)| w));
+                    offset += constant;
+                    remove_vertex(v, &mut adj, &mut alive);
+                    for (i, delta) in triangle.into_iter().enumerate() {
+                        add_weight(&mut adj, ends[(i + 1) % 3].0, ends[(i + 2) % 3].0, delta);
+                    }
+                    trace.push(Reduction::Star { v, ends });
+                    for (u, _) in ends {
+                        push(u, &mut queue, &mut queued, &alive);
+                    }
                 }
             }
         }
@@ -223,7 +251,7 @@ impl MaxCutKernel {
 
     /// Whether no vertex could be removed, i.e. the kernel is the input.
     ///
-    /// True for regular and dense graphs. Callers should treat this as "skip
+    /// True for dense graphs and for 4-regular ones with unit weights. Callers should treat this as "skip
     /// the whole mechanism" rather than paying to solve an identical instance
     /// through an extra layer of indirection.
     pub fn is_trivial(&self) -> bool {
@@ -259,12 +287,9 @@ impl MaxCutKernel {
                 Reduction::Isolated { v } => x[v] = false,
                 Reduction::Pendant { v, a, w } => x[v] = if w > 0.0 { !x[a] } else { x[a] },
                 Reduction::Path { v, a, b, w_a, w_b } => {
-                    let gain = |side: bool| {
-                        (if side != x[a] { w_a } else { 0.0 })
-                            + (if side != x[b] { w_b } else { 0.0 })
-                    };
-                    x[v] = gain(true) >= gain(false);
+                    x[v] = better_side(&x, &[(a, w_a), (b, w_b)]);
                 }
+                Reduction::Star { v, ends } => x[v] = better_side(&x, &ends),
                 Reduction::Merged { v, a, opposite } => x[v] = x[a] != opposite,
             }
         }
@@ -314,6 +339,33 @@ impl ProblemReduction for MaxCutKernel {
         x[..lifted.len()].copy_from_slice(&lifted);
         MaxCutSolution::new_from_assignment(source, x)
     }
+}
+
+/// The constant and the triangle that replace a vertex with three edges of
+/// weights `w`. Entry `i` of the triangle joins the two neighbors other than
+/// `i`.
+///
+/// Up to swapping the two sides, the neighbors split in four ways: all
+/// together, or one of them apart. The best the vertex can cut is
+/// `max(0, Σw)` in the first and `max(w_i, Σw − w_i)` with neighbor `i` apart.
+/// A constant and three edges are four unknowns, and neighbor `i` apart cuts
+/// exactly the two edges at `i`, which gives the one solution below.
+fn star_to_triangle(w: [f32; 3]) -> (f32, [f32; 3]) {
+    let total: f32 = w.iter().sum();
+    let together = total.max(0.0);
+    let apart = w.map(|w_i| w_i.max(total - w_i) - together);
+    let half_sum = apart.iter().sum::<f32>() / 2.0;
+    (together, apart.map(|d| half_sum - d))
+}
+
+/// The side that cuts the most weight for a vertex with the edges `ends`.
+fn better_side(x: &[bool], ends: &[(usize, f32)]) -> bool {
+    let gain = |side: bool| -> f32 {
+        ends.iter()
+            .map(|&(u, w)| if side != x[u] { w } else { 0.0 })
+            .sum()
+    };
+    gain(true) >= gain(false)
 }
 
 /// Returns the neighbor `v` can be merged into, and on which side, when one
@@ -515,7 +567,67 @@ mod tests {
         }
     }
 
-    /// A tree has no vertex of degree 3 or more that survives the cascade, so
+    /// A star with three edges becomes a triangle, each split of the neighbors
+    /// cutting what the best side of the center did.
+    #[test]
+    fn a_star_becomes_the_triangle_that_cuts_the_same() {
+        let values = [-3.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0, 5.0];
+        for a in values {
+            for b in values {
+                for c in values {
+                    let w = [a, b, c];
+                    let (constant, t) = star_to_triangle(w);
+                    for mask in 0u32..8 {
+                        let x: [bool; 3] = std::array::from_fn(|i| mask >> i & 1 == 1);
+                        let cut = |side: bool| -> f32 {
+                            (0..3).filter(|&i| x[i] != side).map(|i| w[i]).sum()
+                        };
+                        let triangle: f32 = (0..3)
+                            .filter(|&i| x[(i + 1) % 3] != x[(i + 2) % 3])
+                            .map(|i| t[i])
+                            .sum();
+                        assert_eq!(
+                            constant + triangle,
+                            cut(true).max(cut(false)),
+                            "{w:?} {x:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// With unit weights no other rule fires on a cubic graph. `K4` goes
+    /// entirely.
+    #[test]
+    fn a_cubic_graph_reduces() {
+        let k4 = MaxCut::from_edges((0..4usize).flat_map(|i| (i + 1..4).map(move |j| (i, j, 1.0))));
+        let kernel = MaxCutKernel::new(&k4);
+        assert_eq!(kernel.kernel().graph.num_vertices(), 0);
+        assert_eq!(kernel.offset(), 4.0);
+    }
+
+    /// Repeated halving must not refine the weights, or a long cascade would
+    /// run out of `f32` digits.
+    #[test]
+    fn integer_weights_stay_multiples_of_one_half() {
+        let mut rng = SmallRng::seed_from_u64(20261230);
+        let mut halves = 0;
+        for weight in [unit as fn(&mut SmallRng) -> f32, signed, general] {
+            for degree in [3.0, 4.0, 5.0] {
+                let mc = random_instance(&mut rng, 400, degree / 400.0, weight);
+                let kernel = MaxCutKernel::new(&mc);
+                assert_eq!(kernel.offset().fract(), 0.0);
+                for (_, _, w) in kernel.kernel().graph.edges() {
+                    assert_eq!((2.0 * w).fract(), 0.0, "weight {w}");
+                    halves += usize::from(w.fract() != 0.0);
+                }
+            }
+        }
+        assert!(halves > 0, "the sweep must reach fractional weights");
+    }
+
+    /// Every vertex of a path has degree two or less when its turn comes, so
     /// it reduces away completely and the offset is the exact optimum.
     #[test]
     fn a_path_reduces_away_completely() {

@@ -73,16 +73,15 @@ fn solve_through_kernel<'a>(
 /// asserts the trajectory itself: the answer, when it was found, and the total
 /// charged once the kernel sub-run is merged.
 ///
-/// The answer is inherited from the heuristic wrapper this recipe replaced and
-/// is deliberately not re-baselined; the two counts are `119` lower than that
-/// wrapper's, which is exactly the phantom moves `close_reduction` used to
-/// charge for walking to the lifted solution one flip at a time. Nothing else
-/// moved when that walk became an assignment — same 10 cycles, same 300-bit
-/// solution, same `344.0`, because the walk never touched the RNG.
+/// The values follow from the kernel as much as from the crossing, so a change
+/// to the reduction rules moves them. They were re-baselined from
+/// `(344.0, 2000, 20000)` when the degree-three rule made this kernel smaller,
+/// with `open_reduction` and `close_reduction` untouched. Until then they
+/// reproduced the heuristic wrapper this recipe replaced.
 ///
 /// If this fails, the question is not "what is the new value" but "which RNG
-/// draw or iteration count moved" — the seed derivation in `open_reduction`,
-/// the warm-start projection, or the counter merge.
+/// draw or iteration count moved" — the reduction rules, the seed derivation
+/// in `open_reduction`, the warm-start projection, or the counter merge.
 #[test]
 fn the_reducing_path_trajectory_is_pinned() {
     let mc = sparse_instance(11, 300);
@@ -101,7 +100,7 @@ fn the_reducing_path_trajectory_is_pinned() {
             state.best_iteration,
             state.iteration,
         ),
-        (344.0, 2000, 20000)
+        (353.0, 6000, 20000)
     );
 }
 
@@ -132,7 +131,7 @@ fn crossing_back_keeps_the_original_objective_exact() {
 /// would solve a copy of the same instance through an extra index mapping.
 #[test]
 fn an_unreducible_instance_is_left_alone() {
-    // 4-regular circulant: no vertex has degree below 3.
+    // 4-regular circulant: every vertex has degree 4, one more than the rules remove.
     let n = 40usize;
     let edges: Vec<_> = (0..n)
         .flat_map(|i| [(i, (i + 1) % n, 1.0), (i, (i + 2) % n, 1.0)])

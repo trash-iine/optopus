@@ -1,7 +1,7 @@
 //! Generates the sparse MaxCut benchmark set, where kernelization can fire.
 //!
 //! Exact data reduction ([`MaxCutKernel`](optopus::problem::MaxCutKernel))
-//! works on vertices of degree at most two, so it does nothing at all on the
+//! works on vertices of degree at most three, so it does nothing at all on the
 //! dense suite written by `generate_dense_maxcut.rs` (minimum degree 50+).
 //! These instances live in the opposite regime — average degree 1 to 5, the
 //! same range as the G-set instances that reduce (`G70` at degree 2, `G55` and
