@@ -37,7 +37,7 @@
 - [Quadratic Assignment](problems/qap.md)
 - [Bin Packing](problems/bin_packing.md)
 - [VRP](problems/vrp.md)
-- [Graph Coloring](problems/graph_coloring.md)
+- [Graph Coloring](problems/graph_coloring.md) と、その厳密な [kernelization](problems/graph_coloring_kernel.md)
 - [Formula](problems/formula.md)
 - [整数変数](problems/integer.md)
 

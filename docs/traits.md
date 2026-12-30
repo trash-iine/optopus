@@ -72,8 +72,10 @@ heuristic. It is a map from one problem instance to another, with solutions
 crossing in both directions: something smaller to search, a way in for a warm
 start, and a way back out. `MaxCutKernel` implements it
 ([kernelization](problems/max_cut_kernel.md), `Source = Target = MaxCut`), and
-so does `VertexCoverKernel`
-([kernelization](problems/vertex_cover_kernel.md)) for vertex cover;
+so do `VertexCoverKernel`
+([kernelization](problems/vertex_cover_kernel.md)) for vertex cover and
+`GraphColoringKernel` ([kernelization](problems/graph_coloring_kernel.md)) for
+graph coloring;
 `Source` and `Target` are separate associated types because a reduction need
 not stay inside its problem, a penalised objective whose penalty term is
 quadratic reduces into a `Qubo`.

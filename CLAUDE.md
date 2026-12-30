@@ -115,7 +115,8 @@ src/
     │                         construction)
     ├── max_cut/ qubo/ sat/ vertex_cover/
     │                         fix.rs, fixing variables and the branch space
-    ├── vertex_cover/         kernel.rs (an exact reduction)
+    ├── graph_coloring/ vertex_cover/
+    │                         kernel.rs (an exact reduction)
     ├── integer/              IntegerProblem, built from a closure, and formula.rs, the
     │                         expression model, with IntervalRelaxation in it too
     ├── vrp/                  one problem for one vehicle type or several (decisions/0014).

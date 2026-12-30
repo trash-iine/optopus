@@ -31,6 +31,9 @@ objective(c) = colors_used(c) + penalty_weight · conflicts(c)
 With `penalty_weight = n + 1`, removing one conflict outweighs any change in
 the color count, so this number orders solutions exactly as the ranking does.
 
+A sparse instance can be shrunk exactly before a search runs on it, see
+[Graph Coloring kernelization](graph_coloring_kernel.md).
+
 ## Example
 
 Running a search and reading back the coloring:

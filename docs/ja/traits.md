@@ -61,8 +61,9 @@
 これはここまでのものと違い、問題がヒューリスティクスを使えるようにするために実装するものではありません。
 ある問題インスタンスから別のインスタンスへの写像で、解は両方向に行き来します。探索する小さな対象、
 ウォームスタートのための入口、そして戻るための出口です。`MaxCutKernel` がこれを実装しています
-([kernelization](problems/max_cut_kernel.md)、`Source = Target = MaxCut`)。頂点被覆では `VertexCoverKernel` が同じ役目を持ちます
-([kernelization](problems/vertex_cover_kernel.md))。
+([kernelization](problems/max_cut_kernel.md)、`Source = Target = MaxCut`)。頂点被覆では `VertexCoverKernel`
+([kernelization](problems/vertex_cover_kernel.md))、グラフ彩色では `GraphColoringKernel`
+([kernelization](problems/graph_coloring_kernel.md)) が同じ役目を持ちます。
 `Source` と `Target` が別々の関連型になっているのは、縮約が同じ問題の中にとどまるとは限らないからです。
 ペナルティ項が二次の目的関数は `Qubo` に縮約できます。
 

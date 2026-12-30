@@ -40,7 +40,7 @@ A metaheuristic optimization library for combinatorial problems, written in Rust
 - [Quadratic Assignment](problems/qap.md)
 - [Bin Packing](problems/bin_packing.md)
 - [VRP](problems/vrp.md)
-- [Graph Coloring](problems/graph_coloring.md)
+- [Graph Coloring](problems/graph_coloring.md), and its exact [kernelization](problems/graph_coloring_kernel.md)
 - [Formula](problems/formula.md)
 - [Integer variables](problems/integer.md)
 
