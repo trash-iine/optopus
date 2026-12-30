@@ -24,6 +24,6 @@
 型名は `optopus::prelude` からエクスポートされています。`Solution` 構造体のフィールド、ファイル形式、
 その問題が実装している任意のトレイトは各ページを参照してください。
 
-探索ではなく厳密なインスタンス縮約を提供している問題も一つあります。
-[MaxCutKernel](max_cut_kernel.md) は最適値を保つことが証明された規則で疎な MaxCut インスタンスを縮め、
+探索ではなく厳密なインスタンス縮約を提供している問題も二つあります。
+[MaxCutKernel](max_cut_kernel.md) と [VertexCoverKernel](vertex_cover_kernel.md) は、最適値を保つことが証明された規則で疎なインスタンスを縮め、
 その結果はどのヒューリスティクスでも探索できます。

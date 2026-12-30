@@ -1287,7 +1287,7 @@ mod tests {
 
     /// Crossing a [`ProblemReduction`](crate::trait_defs::ProblemReduction) is
     /// a search-state operation, and these pin what "consistent" means for it.
-    /// `MaxCutKernel` is the one implementation the core library has.
+    /// `MaxCutKernel` stands in for every implementation.
     mod reduction_crossing {
         use super::*;
         use crate::building_blocks::representation::hamming_distance;

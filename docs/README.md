@@ -34,7 +34,7 @@ A metaheuristic optimization library for combinatorial problems, written in Rust
 - [QUBO](problems/qubo.md)
 - [MaxSAT](problems/sat.md)
 - [TSP](problems/tsp.md)
-- [Vertex Cover](problems/vertex_cover.md)
+- [Vertex Cover](problems/vertex_cover.md), and its exact [kernelization](problems/vertex_cover_kernel.md)
 - [Job Shop Scheduling](problems/job_shop_scheduling.md)
 - [Permutation Flow Shop](problems/flow_shop.md)
 - [Quadratic Assignment](problems/qap.md)
