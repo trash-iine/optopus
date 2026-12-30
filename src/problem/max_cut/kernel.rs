@@ -13,9 +13,9 @@
 //! # What it does and does not do
 //!
 //! Reduction happens where vertices have low degree. Every vertex of degree
-//! three or less goes, so a random graph of average degree 2.3 loses 84% of its
-//! vertices and one of average degree 5 loses about a quarter, while 4-regular
-//! or dense instances with unit weights lose nothing at all.
+//! three or less goes. Measured on the G-set, `G70` (average degree 2.3) loses
+//! 83% of its vertices, `G55` and `G60` (average degree 5) lose a quarter, and
+//! the 4-regular and dense instances lose nothing at all.
 //! [`MaxCutKernel::is_trivial`] makes that case free to detect, so a caller
 //! can fall back without paying for anything.
 //!

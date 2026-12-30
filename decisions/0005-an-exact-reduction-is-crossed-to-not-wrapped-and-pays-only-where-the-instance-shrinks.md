@@ -60,8 +60,14 @@ from `generate_sparse_maxcut`. Every new result was lifted and its cut checked.
 | ER 5000, d 5, weights in ±10 | 3887 | 3603 | 57586.5 (57465 to 57802) | 57835.5 (57742 to 57900) |
 | ER 5000, d 5 | 4358 | 3718 | 10112.2 (10068 to 10140) | 10152.5 (10140 to 10177) |
 | ER 5000, d 5, weights ±1 | 4364 | 3719 | 3912.5 (3903 to 3928) | 3957.8 (3945 to 3985) |
+| G55 | 4351 | 3710 | 10123.2 (10116 to 10131) | 10164.2 (10124 to 10188) |
+| G56 | 4351 | 3710 | 3852.5 (3835 to 3888) | 3877.2 (3862 to 3887) |
+| G60 | 6073 | 5155 | 13907.2 (13876 to 13923) | 13991.5 (13965 to 14003) |
+| G61 | 6073 | 5155 | 5524.8 (5499 to 5551) | 5596.8 (5583 to 5607) |
+| G70 | 2164 | 1464 | 9569.5 (9560 to 9575) | 9581.2 (9576 to 9587) |
 
-The G-set was not at hand, so G55, G60 and G70 are not measured with this rule.
+These five are the only ones of the 71 G-set instances that shrink. In all the
+others every vertex has degree four or more.
 
 A test that merges a pair of vertices whenever every assignment of their
 neighbors, up to eight of them, agrees on their relative side, which covers domination, twins and

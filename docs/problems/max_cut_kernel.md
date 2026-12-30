@@ -96,18 +96,22 @@ tuning.
 |---|---|---|---|---|
 | `ba_n10000_m001` (tree) | 10000 | 2.0 | 0 | 100% |
 | `er_n10000_d002` | 8589 | 2.3 | 1415 | 84% |
+| G70 | 8646 | 2.3 | 1464 | 83% |
 | `ba_n10000_m002` | 10000 | 4.0 | 3343 | 67% |
 | `er_n20000_d003_pm10` | 19055 | 3.2 | 6536 | 66% |
 | `er_n10000_d004` | 9807 | 4.1 | 5918 | 40% |
 | `er_n05000_d005_w110` | 4969 | 5.1 | 3603 | 27% |
-| G57 (4-regular) | 5000 | 4 | unchanged | 0% |
+| G55 / G60 | 4969 / 6957 | 5.0 / 4.9 | 3710 / 5155 | 25% / 26% |
+| G57 / G62 (4-regular) | 5000 / 7000 | 4 | unchanged | 0% |
+| G58 / G63 (minimum degree 4) | 5000 / 7000 | 12 | unchanged | 0% |
 | G1, dense generated suite | 800–5000 | 48–1000 | unchanged | 0% |
 
 On a tree the kernel is empty. The reduction alone returns the exact
 optimum (every edge cut).
 
-On the other hand, on a 4-regular graph (G57) and a dense one (G1) the rules
-cannot fire.
+On the other hand, where every vertex has degree four or more, as in the
+4-regular G57 and the dense G1, no rule fired. In the whole G-set, only G55,
+G56, G60, G61 and G70 shrink.
 
 ## References
 
