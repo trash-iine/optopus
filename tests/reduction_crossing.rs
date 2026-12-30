@@ -11,7 +11,7 @@
 //! `crate::heuristic` — that layering is the point of the module.
 
 use optopus::prelude::*;
-use optopus::problem::{MaxCutKernel, VertexCoverKernel};
+use optopus::problem::{GraphColoringKernel, MaxCutKernel, VertexCoverKernel};
 use rand::rngs::SmallRng;
 use rand::{Rng, SeedableRng};
 
@@ -185,4 +185,31 @@ fn a_vertex_cover_search_crosses_its_kernel() {
     let rebuilt = vc.solution_from_assignment(&best.x).unwrap();
     assert_eq!(best.objective, rebuilt.objective);
     assert_eq!(best.gain, rebuilt.gain);
+}
+
+/// The same recipe on graph coloring, whose reduction keeps the colors used
+/// down to a lower bound.
+#[test]
+fn a_graph_coloring_search_crosses_its_kernel() {
+    let mut rng = SmallRng::seed_from_u64(8);
+    let n = 300;
+    let gc = GraphColoring::new(Graph::erdos_renyi(n, 5.0 / n as f64, &mut rng));
+    let kernel = GraphColoringKernel::new(&gc);
+    assert!(!kernel.is_trivial() && !kernel.kernel().graph().is_empty());
+
+    let mut state = SearchState::new_with_seed(&gc, 3);
+    let mut sub = state.open_reduction(&kernel);
+    TabuSearch::<IntChangeNeighbor<2>>::new(StopCondition::iterations(2_000), (2, 8))
+        .run(&mut sub)
+        .unwrap();
+    state.close_reduction(&kernel, &sub);
+
+    let best = &state.best_solution;
+    assert_eq!((best.conflicts, sub.best_solution.conflicts), (0, 0));
+    assert_eq!(
+        best.colors_used,
+        sub.best_solution.colors_used.max(kernel.lower_bound())
+    );
+    let rebuilt = gc.solution_from_colors(best.colors.clone()).unwrap();
+    assert_eq!(best.objective, rebuilt.objective);
 }

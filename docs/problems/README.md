@@ -26,7 +26,8 @@ Type names are exported from `optopus::prelude`. See each page for the
 `Solution` struct fields, the file format, and which optional traits the
 problem implements.
 
-Two problems also ship an exact instance reduction rather than a search.
-[MaxCutKernel](max_cut_kernel.md) and
-[VertexCoverKernel](vertex_cover_kernel.md) shrink a sparse instance by rules
+Three problems also ship an exact instance reduction rather than a search.
+[MaxCutKernel](max_cut_kernel.md),
+[VertexCoverKernel](vertex_cover_kernel.md) and
+[GraphColoringKernel](graph_coloring_kernel.md) shrink a sparse instance by rules
 that provably preserve the optimum, and any heuristic can search the result.

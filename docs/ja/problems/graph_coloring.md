@@ -24,6 +24,8 @@ objective(c) = colors_used(c) + penalty_weight · conflicts(c)
 
 `penalty_weight = n + 1` なので、衝突を一つ解消することは色数のどんな変化よりも大きく、この数値は比べる順序と同じ順に解を並べます。
 
+疎なインスタンスは、探索の前に厳密に縮められます。[Graph Coloring kernelization](graph_coloring_kernel.md) を参照してください。
+
 ## 例 { #example }
 
 探索を実行し、彩色を読み出します。

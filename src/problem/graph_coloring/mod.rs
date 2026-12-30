@@ -12,9 +12,13 @@
 //! The moves are the generic ones of [`IntAssignment`](crate::trait_defs::IntAssignment),
 //! [`IntChangeNeighbor<2>`](crate::problem::IntChangeNeighbor) and
 //! [`IntSwapNeighbor<2>`](crate::problem::IntSwapNeighbor).
+//!
+//! [`GraphColoringKernel`] reduces an instance exactly before a search runs on it.
 
 mod crossover;
+mod kernel;
 mod problem;
 
 pub use crossover::GraphColoringUniformCrossover;
+pub use kernel::GraphColoringKernel;
 pub use problem::{GraphColoring, GraphColoringSolution};

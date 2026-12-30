@@ -105,6 +105,7 @@ nav:
       - Bin Packing: problems/bin_packing.md
       - VRP: problems/vrp.md
       - Graph Coloring: problems/graph_coloring.md
+      - Graph Coloring kernelization: problems/graph_coloring_kernel.md
       - Formula: problems/formula.md
       - Integer variables: problems/integer.md
   - Heuristics:
@@ -161,6 +162,7 @@ nav:
           - Bin Packing: ja/problems/bin_packing.md
           - VRP: ja/problems/vrp.md
           - Graph Coloring: ja/problems/graph_coloring.md
+          - Graph Coloring kernelization: ja/problems/graph_coloring_kernel.md
           - Formula: ja/problems/formula.md
           - 整数変数: ja/problems/integer.md
       - ヒューリスティクス:
