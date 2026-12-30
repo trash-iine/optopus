@@ -27,6 +27,9 @@ objective(x) = cover_size(x) + penalty_weight · uncovered_edges(x)
 With `penalty_weight = n + 1` this number orders solutions exactly as the
 ranking does, since the cover size is at most `n`.
 
+A sparse instance can be shrunk exactly before a search runs on it, see
+[Vertex Cover kernelization](vertex_cover_kernel.md).
+
 ## Example
 
 Running a search and reading back which vertices form the cover:

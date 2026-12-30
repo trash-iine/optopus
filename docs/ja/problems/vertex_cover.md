@@ -21,6 +21,8 @@ objective(x) = cover_size(x) + penalty_weight · uncovered_edges(x)
 
 被覆の大きさは `n` 以下なので、`penalty_weight = n + 1` とすれば、この数値は比べる順序と同じ順に解を並べます。
 
+疎なインスタンスは、探索の前に厳密に縮められます。[Vertex Cover kernelization](vertex_cover_kernel.md) を参照してください。
+
 ## 例 { #example }
 
 探索を実行し、被覆をなす頂点を読み出します。

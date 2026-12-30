@@ -11,7 +11,7 @@
 //! `crate::heuristic` — that layering is the point of the module.
 
 use optopus::prelude::*;
-use optopus::problem::MaxCutKernel;
+use optopus::problem::{MaxCutKernel, VertexCoverKernel};
 use rand::rngs::SmallRng;
 use rand::{Rng, SeedableRng};
 
@@ -157,4 +157,32 @@ fn an_unreducible_instance_is_left_alone() {
         crossed.best_solution.objective,
         bare.best_solution.objective
     );
+}
+
+/// The same recipe on vertex cover, whose reduction keeps the cover size up to
+/// a constant but not the penalized objective.
+#[test]
+fn a_vertex_cover_search_crosses_its_kernel() {
+    let mut rng = SmallRng::seed_from_u64(8);
+    let n = 400;
+    let vc = VertexCover::new(Graph::erdos_renyi(n, 5.0 / n as f64, &mut rng));
+    let kernel = VertexCoverKernel::new(&vc);
+    assert!(!kernel.is_trivial() && !kernel.kernel().graph.is_empty());
+
+    let mut state = SearchState::new_with_seed(&vc, 3);
+    let mut sub = state.open_reduction(&kernel);
+    TabuSearch::<VertexCoverFlipNeighbor>::new(StopCondition::iterations(5_000), (2, 8))
+        .run(&mut sub)
+        .unwrap();
+    state.close_reduction(&kernel, &sub);
+
+    let best = &state.best_solution;
+    assert_eq!(best.uncovered_edges, 0);
+    assert_eq!(
+        best.cover_size,
+        sub.best_solution.cover_size + kernel.offset()
+    );
+    let rebuilt = vc.solution_from_assignment(&best.x).unwrap();
+    assert_eq!(best.objective, rebuilt.objective);
+    assert_eq!(best.gain, rebuilt.gain);
 }

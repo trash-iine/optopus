@@ -69,8 +69,8 @@ pub use tsp::{
     Tsp, TspOrderCrossover, TspRelocateNeighbor, TspSolution, TspTour, TspTwoOptNeighbor,
 };
 pub use vertex_cover::{
-    VertexCover, VertexCoverFlipNeighbor, VertexCoverSolution, VertexCoverSwapNeighbor,
-    VertexCoverUniformCrossover,
+    VertexCover, VertexCoverFlipNeighbor, VertexCoverKernel, VertexCoverSolution,
+    VertexCoverSwapNeighbor, VertexCoverUniformCrossover,
 };
 pub use vrp::{
     ObjectiveMode, VehicleType, Vrp, VrpOrderCrossover, VrpRelocateNeighbor, VrpSolution,

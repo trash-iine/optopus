@@ -98,6 +98,7 @@ nav:
       - MaxSAT: problems/sat.md
       - TSP: problems/tsp.md
       - Vertex Cover: problems/vertex_cover.md
+      - Vertex Cover kernelization: problems/vertex_cover_kernel.md
       - Job Shop Scheduling: problems/job_shop_scheduling.md
       - Permutation Flow Shop: problems/flow_shop.md
       - Quadratic Assignment: problems/qap.md
@@ -153,6 +154,7 @@ nav:
           - MaxSAT: ja/problems/sat.md
           - TSP: ja/problems/tsp.md
           - Vertex Cover: ja/problems/vertex_cover.md
+          - Vertex Cover kernelization: ja/problems/vertex_cover_kernel.md
           - Job Shop Scheduling: ja/problems/job_shop_scheduling.md
           - Permutation Flow Shop: ja/problems/flow_shop.md
           - Quadratic Assignment: ja/problems/qap.md
